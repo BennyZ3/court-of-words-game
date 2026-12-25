@@ -1,14 +1,41 @@
-# Welcome to your Lovable project
+# Court of Words
+
+Plan Court of Words, a mobile-first, real-time social word game for 4-10 guests. Read the attached game brief or project instructions first. If unavailable, ask for the brief. The visual reference is a local scripted demo, not multiplayer. Preserve its dark emerald board, crown, tactile letter tiles, colourful faces and combined guess/chat feed. Use the brief where demo behaviour differs.
+
+Do not write code yet. Walk through four strangers joining by QR, finishing a Royal Rotation round and discovering matching guesses. Propose the smallest playable slice and a phased plan covering all four modes, including split-board Rival Houses. Explain how Lovable Cloud or another compatible backend can keep answers private, settle simultaneous guesses, advance deadlines without a host tab, isolate team feeds and recover disconnected players. List any external service, licensing, usage cost or hosting constraint before proceeding. Flag unresolved choices separately from agreed rules. Wait for approval.
+
+I have attached screenshots of an existing interactive
+prototype that represents my preferred visual direction.
+
+Please preserve:
+- The dark emerald and gold colour palette.
+- The playful royal identity and crown branding.
+- Physical-looking letter tiles with dimensional shadows.
+- Colourful geometric player avatars.
+- The combined guessing and chat interface.
+- The responsive desktop and mobile layouts.
+- The collapsible mobile leaderboard.
+- The visual distinction between game modes.
+
+Treat these screenshots as the visual foundation for the
+entire application, including screens not yet designed.
+
+You may improve polish, spacing, accessibility and usability
+without fundamentally changing the established identity.
+
+Do not reproduce prototype-only controls such as the
+Solo Demo label, pause button, restart button or in-game
+mode selector in production multiplayer rooms.
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/d4abaccd-e140-4e55-95c5-32b39e228b79).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +47,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
