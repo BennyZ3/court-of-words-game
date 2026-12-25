@@ -137,6 +137,36 @@ describe("Every mode, shared", () => {
     const { answer } = reveal(run(0, "sync"));
     expect(collections[4]!.map(({ word }) => word)).toContain(answer);
   });
+  it("suggests Challenging words unless the host picks another level", () => {
+    const words = (level: number) => collections[level]!.map(({ word }) => word);
+    const { run } = court(4);
+    const hand = () => {
+      const { game } = run(0, "sync");
+      if (game?.phase !== "selection") throw Error("Expected selection");
+      return game.options;
+    };
+    run(0, "start");
+    expect(words(2)).toEqual(expect.arrayContaining(hand()));
+    run(0, "reroll");
+    expect(words(2)).toEqual(expect.arrayContaining(hand()));
+    const easy = court(4, { mode: "Royal Rotation", level: 0 }).run(0, "start").game;
+    expect(words(0)).toEqual(
+      expect.arrayContaining(easy?.phase === "selection" ? easy.options : [""]),
+    );
+  });
+  it("names the solver to everyone without showing the word", () => {
+    const { run } = court(4);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    expect(active(run(1, "sync")).winner).toBe("");
+    expect(active(run(1, "guess", { text: "CANDLE" }))).toMatchObject({
+      winner: "P1",
+      solved: true,
+    });
+    const other = active(run(2, "sync"));
+    expect(other).toMatchObject({ winner: "P1", solved: false });
+    expect(JSON.stringify(other)).not.toContain("CANDLE");
+  });
   it("keeps each house's guesses, chat and scores from its rival", () => {
     const { run, id, wait } = court(5, { mode: "Rival Houses" });
     const start = run(0, "start");
@@ -155,6 +185,7 @@ describe("Every mode, shared", () => {
     expect(JSON.stringify(seen)).not.toContain("psst");
     expect(JSON.stringify(seen)).not.toContain(secret);
     expect(seen.first).toBe("house");
+    expect(seen.winner).toBe("House Jade");
     expect(seen.scores.map((player) => player.id)).not.toContain(id(0));
     expect(JSON.stringify(seen.feed)).toContain("House Jade solved first");
     expect(JSON.stringify(run(mine[2]!, "sync").game)).toContain("psst");

@@ -10,6 +10,8 @@ import { DecreeGuide, DecreeHand } from "./Decrees";
 import { DiscoverySound } from "./DiscoverySound";
 import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
+import { SolvedBanner } from "./SolvedBanner";
+import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
 
 type Game = NonNullable<RoomView["game"]>;
@@ -292,12 +294,8 @@ function Play({
   const [practised, setPractised] = useState(hasGuessed);
   /** The guess just accepted, until the player types again. */
   const [sent, setSent] = useState("");
-  const feed = useRef<HTMLDivElement>(null);
   const messages = game.feed.filter((entry) => entry.kind !== "chat" || !muted.includes(entry.id));
-  const last = messages.at(-1)?.key;
-  useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
-  }, [last]);
+  const feed = useNewest(messages.at(-1)?.key);
   const mine = game.monarch === view.me;
   const chatOnly = mine || game.solved || game.watching;
   const chatting = writing || chatOnly;
@@ -359,7 +357,10 @@ function Play({
             <Crown size={16} />
             {name(game.monarch)}
           </span>
-          <DiscoverySound visible={game.tiles.replaceAll("_", "").length} />
+          <DiscoverySound
+            visible={game.tiles.replaceAll("_", "").length}
+            solved={game.solved ? 2 : Number(!!game.first)}
+          />
           <CourtMenu view={view} send={send} busy={busy} muted={muted} onMute={onMute} compact />
           <span className="clock">{game.seconds}s</span>
         </div>
@@ -374,20 +375,26 @@ function Play({
             )}
           />
         </div>
+        {game.first && (
+          <SolvedBanner winner={game.winner} solved={game.solved} guessing={!chatOnly} />
+        )}
         <div className="clue-bar">
           <span>
-            {game.first
-              ? "Final guesses · private"
-              : game.active
-                ? `${decrees[game.active.card].name} +${decrees[game.active.card].reward} · ${game.active.seconds}s`
-                : game.lengthKnown
-                  ? count(game.tiles.length, "letter")
-                  : "Hidden length"}
+            {game.active
+              ? `${decrees[game.active.card].name} +${decrees[game.active.card].reward} · ${game.active.seconds}s`
+              : game.lengthKnown
+                ? count(game.tiles.length, "letter")
+                : "Hidden length"}
             {game.vowels !== null && ` · ${count(game.vowels, "vowel")}`}
           </span>
           {teams && (
             <span>
               {view.houses[1 - house]} · {count(game.rivalLetters!, "letter")}
+            </span>
+          )}
+          {position >= 0 && (
+            <span className="compact-rank">
+              {!teams && `#${position + 1} `}You · {game.scores[position]!.points}
             </span>
           )}
         </div>

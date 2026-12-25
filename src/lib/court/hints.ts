@@ -17,6 +17,8 @@ export const modeHelp: Record<(typeof modes)[number], string> = {
 };
 export const difficultyHelp =
   "Familiar means everyday words. Each step up is rarer, all the way to Expert.";
+export const suggestionHelp =
+  "Sets how rare the suggested words are. Whoever wears the crown can still type their own.";
 export const bypassHelp =
   "Lets whoever wears the crown use names and inside jokes. Guessers aren’t told, so warn them first.";
 

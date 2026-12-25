@@ -9,7 +9,13 @@ import { Avatar, Btn } from "./CourtPreview";
 import { HowToPlay } from "./HowToPlay";
 import { CourtMenu } from "./CourtMenu";
 import { SharedRound } from "./SharedRound";
-import { bypassHelp, difficultyHelp, lobbyStatus, modeHelp } from "@/lib/court/hints";
+import {
+  bypassHelp,
+  difficultyHelp,
+  lobbyStatus,
+  modeHelp,
+  suggestionHelp,
+} from "@/lib/court/hints";
 import { GoneError, hangUp, request, type Reply } from "@/lib/court/transport";
 import { forgetSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 
@@ -164,6 +170,7 @@ export default function SharedCourt({
   const me = view.members.find((member) => member.id === view.me)!;
   const game = view.game;
   const teams = view.mode === "Rival Houses";
+  const crowned = view.mode === "Seize the Crown" || view.mode === "Royal Rotation";
   const set = (data: object) => void send("settings", data);
   return (
     <>
@@ -267,24 +274,22 @@ export default function SharedCourt({
                     ))}
                   </select>
                 </label>
-                {(teams || view.mode === "The Royal Oracle") && (
-                  <label>
-                    Difficulty
-                    <select
-                      value={view.level}
-                      onChange={(event) => set({ level: Number(event.target.value) })}
-                    >
-                      {levels.map((level, index) => (
-                        <option key={level} value={index}>
-                          {level}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {(teams || view.mode === "The Royal Oracle") && (
-                  <p className="settings-description">{difficultyHelp}</p>
-                )}
+                <label>
+                  {crowned ? "Suggested words" : "Word difficulty"}
+                  <select
+                    value={view.level}
+                    onChange={(event) => set({ level: Number(event.target.value) })}
+                  >
+                    {levels.map((level, index) => (
+                      <option key={level} value={index}>
+                        {level}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="settings-description">
+                  {crowned && suggestionHelp} {difficultyHelp}
+                </p>
                 {teams &&
                   [0, 1].map((index) => (
                     <label key={index}>
@@ -312,7 +317,7 @@ export default function SharedCourt({
                     Shuffle houses
                   </Btn>
                 )}
-                {(view.mode === "Seize the Crown" || view.mode === "Royal Rotation") && (
+                {crowned && (
                   <label className="check-label">
                     <input
                       type="checkbox"
@@ -322,9 +327,7 @@ export default function SharedCourt({
                     Allow secret words outside the dictionary
                   </label>
                 )}
-                {(view.mode === "Seize the Crown" || view.mode === "Royal Rotation") && (
-                  <p className="settings-description">{bypassHelp}</p>
-                )}
+                {crowned && <p className="settings-description">{bypassHelp}</p>}
               </fieldset>
               {host && (
                 <>

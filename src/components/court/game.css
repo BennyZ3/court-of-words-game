@@ -282,7 +282,32 @@
       flex: 1;
     }
   }
-  @media (max-height: 600px) {
+  @media (max-width: 700px) {
+    .app-header {
+      display: none;
+    }
+    main {
+      padding-top: 10px;
+    }
+  }
+  .compact-rank {
+    display: none;
+  }
+  /* The keyboard is open, or the screen is just as short. */
+  :root[data-short] & {
+    position: fixed;
+    inset: var(--play-top, 0) 0 auto;
+    padding-bottom: 6px;
+    /* Fills the strip that shows for a moment while the keyboard slides. */
+    box-shadow: 0 0 0 100vmax var(--court-bg);
+    main {
+      padding-top: 6px;
+    }
+    .compact-rank {
+      display: block;
+      margin-left: auto;
+      white-space: nowrap;
+    }
     .app-header,
     .feed-heading,
     .composer-help,
@@ -300,19 +325,47 @@
     .feed-panel {
       flex: 1;
     }
-    .letter-tile {
-      width: 28px;
-      height: 34px;
-      font-size: 20px;
+    /* Long words shrink to stay on one line. */
+    .tiles {
+      flex-wrap: nowrap;
+      gap: 4px;
+      margin: 4px 0;
+      max-height: none;
+      overflow: visible;
+    }
+    .tiles .letter-tile {
+      flex: 0 1 34px;
+      min-width: 0;
+      height: 40px;
+      font-size: 24px;
+    }
+    .tiles:has(:nth-child(10)) .letter-tile {
+      height: 32px;
+      font-size: 17px;
+      border-width: 1px;
+    }
+    .tiles:has(:nth-child(13)) {
+      gap: 2px;
+    }
+    .letter-tile.unknown i {
+      width: 40%;
+      bottom: 9px;
     }
     .stage-top,
     .clue-bar,
     .composer-area {
       padding-block: 4px;
     }
-    .tiles {
-      margin: 4px 0;
-      max-height: 54px;
+    .clue-bar {
+      font-size: 12px;
+    }
+    .feed-row,
+    .system-message {
+      min-height: 0;
+      padding-block: 5px;
+    }
+    .solved-banner {
+      padding-block: 5px;
     }
     .local-crown {
       padding: 3px 8px;
@@ -393,7 +446,7 @@
     grid-template-rows: auto 1fr auto;
   }
 }
-@media (max-height: 540px) {
+:root[data-short] {
   .local-crown .decree-card strong,
   .local-crown .decree-card svg {
     display: none;
@@ -642,4 +695,46 @@
   font-size: 14px;
   line-height: 1.45;
   color: var(--court-ink);
+}
+.solved-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 8px;
+  padding: 9px 12px;
+  background: var(--court-gold);
+  color: #15251d;
+  font-size: 13px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  animation: solved-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.solved-banner strong {
+  font-size: 17px;
+}
+/* A brief flash around the whole screen, for anyone looking at their keyboard. */
+.solved-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 70px 18px #ffda5b;
+  animation: solved-glow 1.5s ease-out;
+}
+:root[data-short] .solved-glow {
+  inset: var(--play-top, 0) 0 auto;
+  height: var(--play-height);
+}
+@keyframes solved-pop {
+  from {
+    scale: 0.6;
+  }
+}
+@keyframes solved-glow {
+  15%,
+  45% {
+    opacity: 1;
+  }
 }

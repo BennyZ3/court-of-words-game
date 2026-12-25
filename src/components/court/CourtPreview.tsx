@@ -26,8 +26,9 @@ import {
 import "./game.css";
 import { lazy, Suspense } from "react";
 import { houses, selectionSeconds, type Settings } from "@/lib/court/engine";
-import { levels, shuffle } from "@/lib/court/words";
-import { difficultyHelp, modeHelp, summary } from "@/lib/court/hints";
+import { defaultLevel, levels, shuffle } from "@/lib/court/words";
+import { difficultyHelp, modeHelp, suggestionHelp, summary } from "@/lib/court/hints";
+import { readySound } from "@/lib/court/sound";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 /** Shared courts need a server to referee: development, `build:host` or `build:cloud`. */
 const canShare = import.meta.env.DEV || ["host", "cloud"].includes(import.meta.env.MODE);
@@ -234,18 +235,30 @@ export function CourtPreview({
   }
   useEffect(() => {
     const viewport = window.visualViewport;
+    const root = document.documentElement;
+    const place = () =>
+      root.style.setProperty("--play-top", `${Math.max(0, viewport?.offsetTop ?? 0)}px`);
     const resize = () => {
-      document.documentElement.style.setProperty(
-        "--play-height",
-        `${viewport?.height ?? window.innerHeight}px`,
-      );
+      // Pinching to zoom also shrinks this, but is not a keyboard.
+      if (viewport && viewport.scale > 1.01) return;
+      const height = viewport?.height ?? window.innerHeight;
+      root.style.setProperty("--play-height", `${height}px`);
+      // An iPhone keyboard covers the page without making it shorter, so CSS height queries never
+      // notice it. This does, and switches on the compact round.
+      root.toggleAttribute("data-short", height <= 600);
       // iPhones scroll the page when the keyboard opens, which would push the letters off-screen.
       if (document.querySelector(".game-stage")) window.scrollTo(0, 0);
+      place();
     };
     resize();
     viewport?.addEventListener("resize", resize);
-    return () => viewport?.removeEventListener("resize", resize);
+    viewport?.addEventListener("scroll", place);
+    return () => {
+      viewport?.removeEventListener("resize", resize);
+      viewport?.removeEventListener("scroll", place);
+    };
   }, []);
+  useEffect(readySound, []);
   useEffect(() => {
     if (view !== "lobby") setMatch(null);
   }, [view]);
@@ -598,9 +611,10 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
   const [rotations, setRotations] = useState("1");
   const [crownPairs, setCrownPairs] = useState("1");
   const seize = mode === "Seize the Crown";
+  const crowned = seize || mode === "Royal Rotation";
   const count = seize ? crownPairs : rotations;
   const [house, setHouse] = useState("Jade");
-  const [level, setLevel] = useState("0");
+  const [level, setLevel] = useState(String(defaultLevel));
   const [bypass, setBypass] = useState(false);
   return (
     <>
@@ -735,23 +749,22 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                 </p>
               </>
             )}
-            {mode === "The Royal Oracle" && (
-              <Select value={level} onValueChange={setLevel}>
-                <SelectTrigger aria-label="Difficulty">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {levels.map((name, index) => (
-                    <SelectItem key={name} value={String(index)}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {mode === "The Royal Oracle" && (
-              <p className="settings-description">{difficultyHelp}</p>
-            )}
+            <label className="field-label">{crowned ? "Suggested words" : "Word difficulty"}</label>
+            <Select value={level} onValueChange={setLevel}>
+              <SelectTrigger aria-label={crowned ? "Suggested words" : "Word difficulty"}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {levels.map((name, index) => (
+                  <SelectItem key={name} value={String(index)}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="settings-description">
+              {crowned && suggestionHelp} {difficultyHelp}
+            </p>
             <label className="field-label">
               {mode === "Royal Rotation" ? "Rotations" : "Rounds"}
             </label>

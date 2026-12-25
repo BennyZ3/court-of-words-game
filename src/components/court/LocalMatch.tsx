@@ -31,6 +31,8 @@ import { Avatar, Btn, Tiles } from "./CourtPreview";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
+import { SolvedBanner } from "./SolvedBanner";
+import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
 
@@ -79,9 +81,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
   const [round, setRound] = useState<Round | null>(null);
   const [finished, setFinished] = useState(false);
   const [deck, setDeck] = useState(shuffledDeck);
-  const [options, setOptions] = useState(() =>
-    draw(settings.mode === "The Royal Oracle" ? settings.level : -1, []),
-  );
+  const [options, setOptions] = useState(() => draw(settings.level, []));
   const [custom, setCustom] = useState("");
   const [chosen, setChosen] = useState(0);
   const [remaining, setRemaining] = useState(selectionSeconds);
@@ -166,9 +166,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
     setDeck(shuffledDeck());
     setRemaining(selectionSeconds);
     setProphecy("");
-    setOptions(
-      draw(settings.mode === "The Royal Oracle" ? settings.level : -1, [...used, round.secret]),
-    );
+    setOptions(draw(settings.level, [...used, round.secret]));
     setFinished(history.length + 1 >= limit);
     window.scrollTo(0, 0);
   }
@@ -218,7 +216,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
           <button
             className="text-button"
             onClick={() => {
-              setOptions(draw(-1, used));
+              setOptions(draw(settings.level, used));
               setChosen(0);
               setCustom("");
             }}
@@ -273,7 +271,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
           <DecreeGuide cards={cards} />
           <DecreeHand cards={cards} />
           <div className="selection-actions">
-            <Btn secondary onClick={() => begin(draw(-1, used)[0]!, "mia")}>
+            <Btn secondary onClick={() => begin(draw(settings.level, used)[0]!, "mia")}>
               Abdicate
             </Btn>
             <Btn disabled={!allowed} onClick={() => begin(secret, "you")}>
@@ -299,6 +297,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
       settings={settings}
       number={history.length + 1}
       limit={limit}
+      leave={leave}
       now={() => (performance.now() - started.current) / 1000}
       update={(action) => {
         const copy = structuredClone(round);
@@ -315,6 +314,7 @@ function Board({
   settings,
   number,
   limit,
+  leave,
   update,
   now,
 }: {
@@ -322,6 +322,7 @@ function Board({
   settings: Settings;
   number: number;
   limit: number;
+  leave: () => void;
   now: () => number;
   update: (action?: (current: Round) => void) => void;
 }) {
@@ -331,10 +332,10 @@ function Board({
   const [feedback, setFeedback] = useState("");
   const [practised, setPractised] = useState(hasGuessed);
   const [expanded, setExpanded] = useState(false);
-  const feed = useRef<HTMLDivElement>(null);
   const board = round.boards[0]!;
   const mine = round.monarch === "you",
-    chatOnly = mine || round.awards["you"]!.solvedAt !== null;
+    solved = round.awards["you"]!.solvedAt !== null,
+    chatOnly = mine || solved;
   const chatting = writing || chatOnly;
   const input = useRef<HTMLInputElement>(null);
   const guessText = draft || board.prefix;
@@ -379,14 +380,12 @@ function Board({
   const order = groups[0]!.members;
   const position = order.findIndex((player) => player.id === "you");
   const messages = round.feed.filter((entry) => entry.side !== 1);
+  const feed = useNewest(messages.length);
   const active = round.active;
   useEffect(() => {
     const timer = setTimeout(() => update(), 250);
     return () => clearTimeout(timer);
   }, [update]);
-  useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
-  }, [messages.length]);
   function send() {
     if (chatting) {
       if (!chat.trim()) return;
@@ -439,6 +438,7 @@ function Board({
                   round.randomIndex !== round.secret.length - 1,
               )
             }
+            solved={solved ? 2 : Number(!!round.first)}
           />
           <span className="clock">{clock(Math.ceil(round.deadline - round.elapsed))}</span>
         </div>
@@ -451,15 +451,24 @@ function Board({
             secret={round.secret}
           />
         </div>
+        {round.first && (
+          <SolvedBanner
+            winner={
+              round.teams
+                ? `House ${side(round, round.first) ? rival(settings.house) : settings.house}`
+                : nameOf(round, round.first)
+            }
+            solved={solved}
+            guessing={!chatOnly}
+          />
+        )}
         <div className="clue-bar">
           <span>
-            {round.first
-              ? "Final guesses · private"
-              : round.teams
-                ? `${settings.house} · ${letters(board.prefix.length)}`
-                : board.lengthKnown
-                  ? letters(round.secret.length)
-                  : "Hidden length"}
+            {round.teams
+              ? `${settings.house} · ${letters(board.prefix.length)}`
+              : board.lengthKnown
+                ? letters(round.secret.length)
+                : "Hidden length"}
             {round.vowels && ` · ${round.secret.match(/[AEIOU]/g)?.length ?? 0} vowels`}
           </span>
           {round.teams && (
@@ -477,6 +486,9 @@ function Board({
               {Math.ceil(active.end - round.elapsed)}s
             </span>
           )}
+          <span className="compact-rank">
+            #{position + 1} You · {order[position]!.points}
+          </span>
         </div>
       </section>
       {mine && (
@@ -563,6 +575,9 @@ function Board({
           <div className="feed-heading">
             <h2>{round.teams ? settings.house : "Court"} guesses & chat</h2>
             <HowToPlay />
+            <button className="text-button" onClick={leave}>
+              Leave
+            </button>
           </div>
           <div ref={feed} className="feed-messages" role="log">
             {messages.length === 0 && (

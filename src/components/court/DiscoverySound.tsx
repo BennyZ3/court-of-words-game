@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
+import { letterSound, solvedSound } from "@/lib/court/sound";
 
-export function DiscoverySound({ visible }: { visible: number }) {
-  const previous = useRef(visible);
-  const audio = useRef<AudioContext | null>(null);
+/** Plays the round's sounds. `solved` is 1 once anyone has solved the word and 2 once you have. */
+export function DiscoverySound({ visible, solved }: { visible: number; solved: number }) {
+  const previous = useRef({ visible, solved });
   const [muted, setMuted] = useState(() => {
     try {
       return localStorage.getItem("court-muted") === "true";
@@ -13,40 +14,14 @@ export function DiscoverySound({ visible }: { visible: number }) {
   });
 
   useEffect(() => {
-    if (muted || !window.AudioContext) return;
-    const unlock = () => {
-      const context = (audio.current ??= new AudioContext());
-      if (context.state === "suspended") void context.resume().catch(() => {});
-    };
-    unlock();
-    window.addEventListener("pointerup", unlock);
-    window.addEventListener("keydown", unlock);
-    return () => {
-      window.removeEventListener("pointerup", unlock);
-      window.removeEventListener("keydown", unlock);
-      void audio.current?.close();
-      audio.current = null;
-    };
-  }, [muted]);
+    const before = previous.current;
+    previous.current = { visible, solved };
+    if (muted) return;
+    if (solved > before.solved) solvedSound(solved === 2);
+    else if (visible > before.visible) letterSound();
+  }, [visible, solved, muted]);
 
-  useEffect(() => {
-    const discovered = visible > previous.current;
-    previous.current = visible;
-    const context = audio.current;
-    if (!discovered || context?.state !== "running" || document.hidden) return;
-    const tone = context.createOscillator();
-    const volume = context.createGain();
-    const start = context.currentTime;
-    tone.frequency.value = 880;
-    volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(0.055, start + 0.008);
-    volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
-    tone.connect(volume).connect(context.destination);
-    tone.start(start);
-    tone.stop(start + 0.19);
-  }, [visible]);
-
-  const label = muted ? "Enable discovery pings" : "Mute discovery pings";
+  const label = muted ? "Turn on game sounds" : "Mute game sounds";
   return (
     <button
       type="button"

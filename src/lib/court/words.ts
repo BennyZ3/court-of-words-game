@@ -77,6 +77,8 @@ export function deal(deck: Card[], secret: string, found: Found = {}) {
   }
   return { cards, clues };
 }
+/** The starting level for suggested words: Challenging. */
+export const defaultLevel = 2;
 export function shuffle<T>(list: T[]) {
   const copy = list.slice();
   for (let index = copy.length - 1; index > 0; index--) {
@@ -87,7 +89,7 @@ export function shuffle<T>(list: T[]) {
 }
 /** Three unused words, falling back to other levels and then to repeats rather than running dry. */
 export function draw(level: number, used: string[]) {
-  const pool = level < 0 ? every : collections[level]!;
+  const pool = collections[level]!;
   const fresh = (list: typeof every) =>
     list.map(({ word }) => word).filter((word) => !used.includes(word));
   const options = [pool, every].map(fresh).find((list) => list.length >= 3);

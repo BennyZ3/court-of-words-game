@@ -4,7 +4,16 @@ import { inviteOrigins } from "./lan.server";
 import { categories, lookUp, type Found } from "./lookup";
 import { offensive } from "./language.server";
 import entries from "an-array-of-english-words/index.json";
-import { dictionary, draw, definitions, deal, levels, shuffle, spoils } from "./words";
+import {
+  dictionary,
+  draw,
+  deal,
+  defaultLevel,
+  definitions,
+  levels,
+  shuffle,
+  spoils,
+} from "./words";
 import {
   createRound,
   guess,
@@ -138,7 +147,7 @@ const present = (seat: Seat | undefined, now: number) => !!seat && now - seat.se
 const seatOf = (room: Room, id: string) => [...room.seats.values()].find((seat) => seat.id === id);
 
 function offer(room: Room) {
-  const options = draw(oracleOnly(room) ? room.level : -1, room.used);
+  const options = draw(room.level, room.used);
   // Every word has been played: start the list again rather than refuse the hand just dealt.
   if (options.some((word) => room.used.includes(word))) room.used = [];
   return options;
@@ -367,6 +376,12 @@ function gameView(room: Room, seat: Seat, now: number) {
     seconds: Math.ceil(round.deadline - round.elapsed),
     // In Rival Houses the feed names the winning house, never the person.
     first: round.first ? (round.teams ? "house" : round.first) : "",
+    /** Who to congratulate: everyone already sees this name in the feed. */
+    winner: !round.first
+      ? ""
+      : round.teams
+        ? round.houseNames[side(round, round.first)]!
+        : (names[round.first] ?? ""),
     prefix: board.prefix,
     tiles: Array.from(
       // Before the length is known, nothing past the furthest revealed letter may leave the server.
@@ -668,7 +683,7 @@ export function roomCommand(input: unknown, now = Date.now()) {
       updated: now,
       mode: "Seize the Crown",
       rounds: 2,
-      level: 0,
+      level: defaultLevel,
       bypass: false,
       houses: ["Jade", "Ruby"],
       used: [],
