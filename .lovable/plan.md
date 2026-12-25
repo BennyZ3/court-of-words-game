@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No code/services yet; plan confirmation does not start implementation. Timing/privacy/sync/mobile first. British English; 4–10 browser guests, no install/visible registration.
+Core first; retain advanced roadmap. Brief overrides demo/screenshots define identity. No code/services; confirmation does not start implementation. Timing/privacy/sync/mobile first. British English; 4–10 browser guests, no install/visible registration.
 
 ## Four strangers finish Royal Rotation
 
@@ -30,7 +30,7 @@ All screens: dotted #111b1a/#202c2b surfaces/#095844 stage/#ffda5b gold/#83edc7 
 
 ## Technical architecture
 
-TanStack Start/Cloud proposed; guest anonymous auth if supported, otherwise proven opaque sessions/scoped endpoints. No secrets in client payload/storage/logs. Separate lifecycle/engine/validation/ledger/succession/Decrees/predictions/matching/projections; shared versioned mode policies, Houses one round/two boards.
+TanStack Start/Cloud; verify anonymous auth or secure opaque sessions/scoped endpoints. No client/log secrets. Separate lifecycle/engine/validation/ledger/succession/Decrees/predictions/matching/projections; shared versioned mode policies, Houses one round/two boards.
 
 ```text
 lobby -> selection -> active -> frozen countdown -> reveal
@@ -46,9 +46,9 @@ Seats/scores entire match; one writer/stale-command rejection/30s host transfer.
 
 ## Timing verification
 
-Cloud supports pg_cron/subminute SQL, not guaranteed 1s here; standard Jobs/Workflows too coarse. No open request/setTimeout referee. After explicit setup approval verify version/permissions and representative shared 1s sweep. Proposed target p95≤1s/max≤2s deadline-to-commit under agreed load, zero early transitions/accepted late guesses/double settlement; not vendor guarantee.
+pg_cron/subminute SQL supported, 1s unverified; Jobs/Workflows too coarse. No request/setTimeout referee. After setup approval test shared1s sweep/version/permissions. Proposed target p95≤1s/max≤2s deadline-to-commit under agreed load, zero early transitions/accepted late guesses/double settlement; not vendor guarantee.
 
-Close all browsers: verify selection/hints/countdown/reveal via stored evidence/returning guest. Test delays/retries/races/disconnects/missed events; deterministic catch-up/one settlement. Log IDs/times, no secrets/drafts. Failure blocks ready multiplayer; offer measured external-worker/scheduler alternatives/cost for approval, never minute polling. Extensive 1,000+ transitions/five-ten-room load later release gate.
+Close browsers: verify selection/hints/countdown/reveal/returning guest. Test delays/retries/races/disconnects/missed events; deterministic catch-up/one settlement. Log IDs/times only. Failure blocks multiplayer; measured worker alternatives/cost need approval, never minute polling. Extensive1,000+ transitions/five-ten-room load at release.
 
 ## Phased roadmap
 
@@ -81,7 +81,7 @@ Tool quotes: realtime .0000125/message, requests .0000015/request, egress .45/GB
 
 ADD compute/storage/other meters. Pico .0774192 credits/hour=55.741824/720h month; Micro 74.304/month. Hypothetical 15 Pico hours=1.161288, NOT forecast: daily play can keep backend active continuously. Database .00085616/GB-hour=.6164352/GB-month. Size/allocation/idle hours/auth/maintenance unknown: no reliable all-in/cash cost. Quotes not runtime/coverage evidence.
 
-No Cloud/resizing/top-ups/spending/infrastructure/publish without approval. Cloud consumes credits without purchases; grant not guaranteed coverage; exhaustion may pause game. Hosting documented free/HTTPS, not latency guarantee; region locks/request limits apply. External backend/worker separately billed, migration not automatic. Verify dictionary/metadata/library licences. No paid dictionary/AI/analytics/media/chat vendor; QR local/avatars drawn.
+No Cloud/spending/infrastructure/publish without approval. Cloud consumes credits without purchases; grant not guaranteed coverage; exhaustion may pause game. Hosting documented free/HTTPS, not latency guarantee; region locks/request limits apply. External backend/worker separately billed; migration manual. Verify dictionary/metadata/library licences. No paid dictionary/AI/analytics/media/chat vendor; QR local/avatars drawn.
 
 ## Confirmed decisions and remaining blockers
 
