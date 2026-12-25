@@ -6,7 +6,7 @@ Core social loop first; retain advanced mechanics. Uploaded brief overrides demo
 
 ## Four strangers play Royal Rotation
 
-Ava creates a private court; Ben, Cara and Dev scan its QR (code/link also available), choose faces/names and become ready. Ava is host, not automatically Monarch. One rotation offers all four the crown, with passes allowed.
+Ava hosts; Ben, Cara and Dev scan her QR (code/link available), choose faces/names and ready up. Host differs from Monarch. Rotation offers all four the crown; passes allowed.
 
 Ben accepts and privately selects CANDLE within 20 seconds. Nobody else receives suggestions/answer; Ben cannot guess. A 90-second round starts with C only, no length clues.
 
@@ -52,13 +52,13 @@ reveal -> next crown offer / Coronation -> rematch
 
 Store rooms/members/games/rounds/boards/commands/events/scores. Answers/suggestions/predictions/post-solve guesses server-private, not columns on readable rows. Enforce room/host/Monarch/house rights on reads/writes/subscriptions; code is invitation, not credential.
 
-Idempotent transaction locks round, catches up deadlines, assigns authoritative receipt sequence, validates/applies command, writes ledger/sanitised events atomically. Ties use sequence; retries return original result. Receipt means transaction boundary, not client timestamp; test contention.
+Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates/applies command/writes ledger and sanitised events atomically. Ties use sequence; retries return original result. Receipt is transaction boundary, not client time; test contention.
 
 Private invalidations trigger scoped snapshots/version/server time; gaps/reconnect resync. House membership gates subscriptions; rivals receive counts only. Presence advisory. Database timestamps own deadlines; browser clocks display only. Shared scheduler advances transitions without host tab; commands share catch-up. Earnings derive from intervals.
 
 Reconnect credentials reclaim seats; one writer/seat/stale-command rejection; host transfers after agreed grace. Locked round survives Monarch loss; credential loss cannot promise cross-device recovery.
 
-Future private transient draft evidence: max 2 checkpoints/second, server timestamps/prefix version, 4s grace, 5/independent letter once/player/letter; fresh letters full rate, no evidence/no grace. Never broadcast/log; discard after use/expiry. Verify logging/backups/deletion before storage choice. No phase-1 collection.
+Future private draft evidence: max 2 checkpoints/s, server time/prefix version, 4s grace, 5/independent letter once/player/letter; fresh full rate, no evidence/no grace. Never broadcast/log; discard after use/expiry. Verify logging/backups/deletion. No phase-1 collection.
 
 ## Second-level deadline verification gate
 
@@ -68,7 +68,7 @@ After approval, verify pg_cron version/permissions and test one shared one-secon
 
 Close every browser; verify selection expiry, automatic hints, shortened countdown/reveal through stored evidence/returning guest. Force worker delay/retry, simultaneous solves, disconnects/missed broadcasts; require deterministic catch-up/one settlement. Log IDs/timings, never secrets/drafts.
 
-Failure blocks multiplayer readiness: present measurements and a compatible external backend with persistent worker/verified durable scheduler and costs for separate approval. Minute polling is not a substitute; portable contracts reduce rewriting, but migration still needs deployment/security work.
+Failure blocks readiness: present measurements/compatible external worker or durable scheduler/costs for approval. Minute polling is not a substitute; portable contracts reduce rewriting, migration still needs security/deployment work.
 
 ## Phases and verification
 
@@ -82,17 +82,17 @@ Failure blocks multiplayer readiness: present measurements and a compatible exte
 
 Keep rule tests for prefix/length/scoring/cooldown/freezes/races/privacy/succession/deadlines. Exercise live distinct sessions; report results/limits. Nothing tested yet.
 
-## Services, licensing, costs and hosting constraints
+## Services, licensing, costs and hosting
 
-- Cloud proposed, not enabled. Database/realtime/compute/network/scheduling consume Run credits; sweeps can keep it active. Docs describe 20 monthly Cloud credits on Free/Pro/Business, then available general credits. Measure idle/4/10-player costs; no per-match price promised. Exhaustion can pause gameplay while pages serve.
-- Published hosting documented free/HTTPS, not latency guarantee. Docs list 1,000 server requests/project/10 seconds without paid plan. No long-request dependency. Cloud region locks at provisioning: confirm Americas/Europe/Asia Pacific.
-- External Supabase compatible, separately operated/billed; switching not automatic. Worker/scheduler adds hosting/usage costs; none authorised.
-- Verify British-English word redistribution/morphology rights; metadata licences separately. Rights-cleared small playtest vocabulary requires limited-coverage disclosure, not comprehensive-English claims. No proprietary scraping/paid dictionary API/AI calls.
-- Local QR and drawn faces/crown/tiles: no QR host/avatar/voice/chat/media service. Audit library licences/branding ownership. No external analytics initially; verify provider data-handling claims before adoption.
+- Cloud proposed only. Database/realtime/compute/network/scheduling use Run credits; sweeps can keep it active. Docs describe 20 monthly Cloud credits on Free/Pro/Business, then general credits. Measure idle/4/10-player costs; exhaustion can pause gameplay, not pages.
+- Hosting documented free/HTTPS, no latency guarantee; 1,000 server requests/project/10s without paid plan. No long-request dependency. Region locks: confirm Americas/Europe/Asia Pacific.
+- External Supabase separately operated/billed, migration not automatic; worker/scheduler adds costs. None authorised.
+- Verify British-English word redistribution/morphology/metadata licences. Small curated playtest vocabulary needs limited-coverage disclosure. No proprietary scraping/paid dictionary/AI calls.
+- Local QR/drawn crown/faces/tiles; no avatar/voice/chat/media vendor or analytics. Audit library licences/branding; verify provider data-handling claims before adoption.
 
 ## Unresolved choices, separate from agreed rules
 
-Confirm before relevant phase: region/budget, dictionary coverage; all-pass/selection expiry (recommend curated Oracle fallback); host/reconnect grace/retention (propose 30s/24-hour inactive-room expiry); matching honours/ties; phrases/custom bypass; first-only extras/Prophecy reward; milestone stacking/unverified votes; Seize cap/ending; uneven-house scaling/individual versus house completion; accountless Lexicon recovery. Optional switches off pending agreement.
+Confirm by phase: region/budget/dictionary; all-pass/selection expiry (propose Oracle fallback); host/reconnect/retention (propose 30s grace/24h inactive expiry); honours/ties; phrases/bypass; first-only extras/Prophecy reward; milestone stacking/unverified votes; Seize ending/cap; uneven-house scaling/completion; accountless Lexicon. Optional switches off pending agreement.
 
 Approval covers phases 1–2, retains later roadmap, not paid services/publishing. Confirm region before Cloud; separately approve timing fallback.
 
