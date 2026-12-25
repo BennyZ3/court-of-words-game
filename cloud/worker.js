@@ -14,9 +14,15 @@ export class Courts extends DurableObject {
   }
 }
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     if (new URL(request.url).pathname === "/api/court")
       return env.COURTS.get(env.COURTS.idFromName("courts")).fetch(request);
-    return site.fetch(request, env, ctx);
+    const response = await site.fetch(request, env, ctx);
+    if (response.status !== 404) return response;
+    // Just after a deploy a new file can be missing for a moment. The site marks everything in
+    // /assets as permanent, so without this a phone would remember the gap for a year.
+    const missing = new Response(response.body, response);
+    missing.headers.set("Cache-Control", "no-store");
+    return missing;
   },
 };
