@@ -77,6 +77,8 @@ This builds one ordinary Node server with shared courts included. Set `PORT` (de
 
 ## Play anywhere, on Cloudflare
 
+Live at <https://court-of-words.bennyz3.workers.dev>. To publish changes:
+
 ```sh
 npx wrangler login
 npm run deploy
