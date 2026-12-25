@@ -152,7 +152,15 @@ export function createRound(
     awards: Object.fromEntries(roster.map((player) => [player.id, emptyAward()])),
     cooldown: {} as Record<string, number>,
     feed: [] as Entry[],
-    discoveries: [] as { prefix: string; time: number; credited: boolean }[],
+    /** What this round calls each house in public announcements. */
+    houseNames: ["Your house", "Rival house"],
+    discoveries: [] as {
+      prefix: string;
+      time: number;
+      by: string;
+      side: number;
+      credited: string[];
+    }[],
     quarters: 0,
     rate: 4,
     active: null as { card: Card; end: number } | null,
@@ -280,17 +288,19 @@ export function guess(
   round.cooldown[id] = round.elapsed + 1;
   award.guesses++;
   const eligible =
-    id === "you" && draft && !round.first
+    draft && !round.first
       ? round.discoveries.filter(
           (item) =>
-            !item.credited &&
+            item.by !== id &&
+            item.side === team &&
+            !item.credited.includes(id) &&
             item.time > draft.time &&
             round.elapsed - item.time <= 4 &&
             draft.text.startsWith(item.prefix) &&
             text.startsWith(item.prefix),
         )
       : [];
-  for (const item of eligible) item.credited = true;
+  for (const item of eligible) item.credited.push(id);
   const grace = eligible.length * 5;
   const endIndex = result.solved ? text.length : result.round.prefix.length;
   const discoveries = hiddenPositions(round, board.prefix.length).filter(
@@ -314,9 +324,7 @@ export function guess(
       award.letters += points;
       award.completion = 100;
       const solver = round.teams
-        ? team
-          ? "Rival house"
-          : "Your house"
+        ? round.houseNames[team]
         : round.roster.find((player) => player.id === id)!.name;
       announce(round, `${solver} solved first! Further guesses are private.`);
     } else if (!already) {
@@ -326,15 +334,34 @@ export function guess(
   } else if (!round.first) {
     award.discovered += discoveries.length;
     award.letters += points;
-    if (team === 0 && id !== "you")
-      for (const index of discoveries)
-        round.discoveries.push({
-          prefix: text.slice(0, index + 1),
-          time: round.elapsed,
-          credited: false,
-        });
+    for (const index of discoveries)
+      round.discoveries.push({
+        prefix: text.slice(0, index + 1),
+        time: round.elapsed,
+        by: id,
+        side: team,
+        credited: [],
+      });
     round.boards[team] = result.round;
     round.feed.push({ id, text, kind: "guess", side: team, points });
   }
   return "";
+}
+/**
+ * What each house earned this round. Discovery points in the larger house are scaled down to the
+ * smaller one's size, so numbers alone cannot win. Completion bonuses are never scaled.
+ */
+export function houseEarnings(round: Round) {
+  const members = [0, 1].map((team) =>
+    round.roster.filter((player) => side(round, player.id) === team),
+  );
+  const smaller = Math.min(...members.map((list) => list.length));
+  return members.map((list) => {
+    const sum = (pick: (award: Award) => number) =>
+      list.reduce((points, player) => points + pick(round.awards[player.id]!), 0);
+    return (
+      Math.round((sum((award) => award.letters) * smaller) / (list.length || 1)) +
+      sum((award) => award.completion)
+    );
+  });
 }

@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite dev",
     "dev:lan": "vite dev --host 0.0.0.0 --port 5173 --strictPort",
+    "dev:preview": "vite dev --mode preview",
     "build": "vite build",
+    "build:host": "vite build --mode host",
+    "start:host": "node .output/server/index.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",

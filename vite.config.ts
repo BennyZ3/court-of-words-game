@@ -9,7 +9,12 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// `npm run build:host` builds one long-running Node server, which shared courts need: they live in
+// that process. The default build targets Cloudflare Workers and offers bot practice only.
+const hosting = process.argv.includes("host");
+
 export default defineConfig({
+  ...(hosting ? { nitro: { preset: "node-server" } } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

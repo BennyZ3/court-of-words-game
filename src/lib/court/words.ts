@@ -1,100 +1,57 @@
 import { guess, side, tick, canPlay, playCard, type Round, type Card } from "./engine";
-export const levels = ["Familiar", "Curious", "Challenging", "Obscure", "Expert"];
-const collections = [
-  {
-    CANDLE: "A wick in wax that burns to give light.",
-    MEADOW: "A grassy field, often filled with wildflowers.",
-    PUZZLE: "A problem designed to test ingenuity.",
-    GARDEN: "A place for growing plants.",
-    WINDOW: "An opening that admits light.",
-    BUTTON: "A small fastening or pressable control.",
-    BUTTERFLY: "An insect with broad, often colourful wings.",
-    CHAMPION: "A winner or a supporter of a cause.",
-  },
-  {
-    COMPASS: "An instrument for finding direction.",
-    GLACIER: "A slow-moving mass of ice.",
-    VELVET: "Fabric with a short, soft pile.",
-    ECLIPSE: "The obscuring of one celestial body by another.",
-    LANTERN: "A lamp inside a protective case.",
-    ORBIT: "A curved path around another body.",
-    MOSAIC: "A picture assembled from small pieces.",
-    TUNDRA: "A cold, largely treeless landscape.",
-  },
-  {
-    PARADOX: "A seemingly contradictory statement that may be true.",
-    CATALYST: "Something that speeds up change.",
-    NOSTALGIA: "Fond longing for the past.",
-    RESILIENT: "Able to recover after difficulty.",
-    ELOQUENT: "Fluent and expressive.",
-    CRESCENDO: "A gradual increase in loudness.",
-    WISTFUL: "Full of gentle longing.",
-    LABYRINTH: "An intricate maze.",
-  },
-  {
-    PETRICHOR: "The earthy scent of rain on dry ground.",
-    EPHEMERAL: "Lasting only a short time.",
-    LIMINAL: "At the threshold between two states.",
-    MELLIFLUOUS: "Sweet and smooth to hear.",
-    LACONIC: "Using very few words.",
-    GOSSAMER: "A fine, delicate thread or fabric.",
-    PALIMPSEST: "A rewritten page retaining traces of earlier text.",
-    NEBULOUS: "Vague or cloudlike.",
-  },
-  {
-    SUSURRUS: "A soft whispering sound.",
-    INEFFABLE: "Beyond description in words.",
-    QUIXOTIC: "Idealistic to an impractical degree.",
-    PERSPICACIOUS: "Quick to notice and understand things.",
-    SYZYGY: "An alignment of three celestial bodies.",
-    OBDURATE: "Stubbornly refusing to change.",
-    APRICITY: "The warmth of the sun in winter.",
-    LUCUBRATION: "Intensive study, especially at night.",
-  },
-];
-export const definitions: Record<string, string> = Object.assign({}, ...collections);
-const categories: Record<string, string> = {
-  CANDLE: "Lighting",
-  MEADOW: "Landscape",
-  PUZZLE: "Pastimes",
-  GARDEN: "Outdoors",
-  WINDOW: "Architecture",
-  BUTTON: "Clothing",
-  BUTTERFLY: "Insects",
-  CHAMPION: "Competition",
-  COMPASS: "Navigation",
-  GLACIER: "Geography",
-  VELVET: "Textiles",
-  ECLIPSE: "Astronomy",
-  LANTERN: "Lighting",
-  ORBIT: "Astronomy",
-  MOSAIC: "Art",
-  TUNDRA: "Geography",
-  PARADOX: "Logic",
-  CATALYST: "Chemistry",
-  NOSTALGIA: "Emotion",
-  RESILIENT: "Personal traits",
-  ELOQUENT: "Communication",
-  CRESCENDO: "Music",
-  WISTFUL: "Emotion",
-  LABYRINTH: "Navigation",
-  PETRICHOR: "Weather",
-  EPHEMERAL: "Time",
-  LIMINAL: "Transitions",
-  MELLIFLUOUS: "Sound",
-  LACONIC: "Communication",
-  GOSSAMER: "Materials",
-  PALIMPSEST: "Writing",
-  NEBULOUS: "Clarity",
-  SUSURRUS: "Sound",
-  INEFFABLE: "Expression",
-  QUIXOTIC: "Personal traits",
-  PERSPICACIOUS: "Personal traits",
-  SYZYGY: "Astronomy",
-  OBDURATE: "Personal traits",
-  APRICITY: "Weather",
-  LUCUBRATION: "Study",
+import { collections, levels } from "./word-list";
+export { levels };
+const every = collections.flat();
+export const definitions: Record<string, string> = Object.fromEntries(
+  every.map(({ word, definition }) => [word, definition]),
+);
+const categories: Record<string, string> = Object.fromEntries(
+  every.map(({ word, category }) => [word, category]),
+);
+const lookalikes: Record<string, string> = {
+  "0": "O",
+  "1": "I",
+  "3": "E",
+  "4": "A",
+  "5": "S",
+  "7": "T",
+  "@": "A",
+  $: "S",
 };
+/** Edits needed to turn one word into another, counting a swapped pair as one. */
+function distance(left: string, right: string) {
+  if (Math.abs(left.length - right.length) > 2) return 3;
+  const rows = [Array.from({ length: right.length + 1 }, (_, index) => index)];
+  for (let i = 1; i <= left.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= right.length; j++) {
+      const change = Number(left[i - 1] !== right[j - 1]);
+      row[j] = Math.min(rows[i - 1]![j]! + 1, row[j - 1]! + 1, rows[i - 1]![j - 1]! + change);
+      if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1])
+        row[j] = Math.min(row[j]!, rows[i - 2]![j - 2]! + 1);
+    }
+    rows.push(row);
+  }
+  return rows[left.length]![right.length]!;
+}
+/**
+ * Whether a chat message gives the answer away. `fuzzy` also catches misspellings: use it only for
+ * people who already know the answer, or a refusal would tell a guesser they are close.
+ */
+export function spoils(text: string, secret: string, fuzzy: boolean) {
+  const plain = text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toUpperCase()
+    .replace(/[013457@$]/g, (mark) => lookalikes[mark]!);
+  if (plain.replace(/[^A-Z]/g, "").includes(secret)) return true;
+  if (!fuzzy) return false;
+  const reversed = [...secret].reverse().join("");
+  const allowed = secret.length >= 8 ? 2 : secret.length >= 5 ? 1 : 0;
+  return plain
+    .split(/[^A-Z]+/)
+    .some((word) => word && (word === reversed || distance(word, secret) <= allowed));
+}
 export function deal(deck: Card[], secret: string) {
   const clues: Partial<Record<"category" | "definition", string>> = {};
   const category = categories[secret],
@@ -126,12 +83,13 @@ export function shuffle<T>(list: T[]) {
   }
   return copy;
 }
+/** Three unused words, falling back to other levels and then to repeats rather than running dry. */
 export function draw(level: number, used: string[]) {
-  const pool = level < 0 ? Object.keys(definitions) : Object.keys(collections[level]!);
-  const fresh = pool.filter((word) => !used.includes(word));
-  return shuffle(
-    fresh.length ? fresh : Object.keys(definitions).filter((word) => !used.includes(word)),
-  ).slice(0, 3);
+  const pool = level < 0 ? every : collections[level]!;
+  const fresh = (list: typeof every) =>
+    list.map(({ word }) => word).filter((word) => !used.includes(word));
+  const options = [pool, every].map(fresh).find((list) => list.length >= 3);
+  return shuffle(options ?? pool.map(({ word }) => word)).slice(0, 3);
 }
 export function dictionary(entries: string[]) {
   const words = new Set([

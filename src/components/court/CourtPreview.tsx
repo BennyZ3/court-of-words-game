@@ -28,6 +28,8 @@ import { lazy, Suspense } from "react";
 import { houses, selectionSeconds, type Settings } from "@/lib/court/engine";
 import { levels, shuffle } from "@/lib/court/words";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
+/** Shared courts need the long-running server: development, or `npm run build:host`. */
+const canShare = import.meta.env.DEV || import.meta.env.MODE === "host";
 const LocalMatch = lazy(() => import("./LocalMatch"));
 const SharedCourt = lazy(() => import("./SharedCourt"));
 import {
@@ -208,7 +210,7 @@ export function CourtPreview({
   const [shared, setShared] = useState<string | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!canShare) return;
     const code = location.hash.match(/^#court=([A-F0-9]{6})$/)?.[1];
     if (code) {
       if (tabSeat(code)) setShared(code);
@@ -296,7 +298,7 @@ export function CourtPreview({
           ) : null}
           {shared !== null && (
             <Suspense fallback={<p>Joining court...</p>}>
-              <SharedCourt code={shared} profile={you} exit={exitCourt} />
+              <SharedCourt key={shared} code={shared} profile={you} exit={exitCourt} />
             </Suspense>
           )}
           {view === "welcome" && shared === null && (
@@ -380,7 +382,7 @@ export function CourtPreview({
                     <Crown size={18} /> Practice with bots <ArrowRight size={17} />
                   </Btn>
                 )}
-                {import.meta.env.DEV && (
+                {canShare && (
                   <>
                     {!inviteCode && (
                       <Btn secondary disabled={!name.trim()} onClick={() => setShared("")}>
@@ -444,7 +446,7 @@ export function CourtPreview({
           <span>Words bring us together.</span>
         </footer>
       </div>
-      {import.meta.env.DEV && !match && shared === null && !inviteCode && (
+      {import.meta.env.MODE === "preview" && !match && shared === null && !inviteCode && (
         <div className={`preview-dock ${navOpen ? "dock-expanded" : ""}`}>
           <button
             className="preview-toggle"

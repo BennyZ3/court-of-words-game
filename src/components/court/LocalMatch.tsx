@@ -6,22 +6,11 @@ import {
   Send,
   ChevronDown,
   BookOpen,
-  Ruler,
-  WholeWord,
-  Flag,
-  ArrowRight,
-  ChevronsRight,
-  ListChecks,
-  Tags,
-  Sunrise,
-  BookMarked,
-  Dices,
   RotateCcw,
 } from "lucide-react";
 import entries from "an-array-of-english-words/index.json";
-import dictionaryNotice from "an-array-of-english-words/license?raw";
 import { players, type Player } from "@/lib/court/sample";
-import { advance, deal, definitions, dictionary, draw, shuffle } from "@/lib/court/words";
+import { advance, deal, definitions, dictionary, draw, shuffle, spoils } from "@/lib/court/words";
 import {
   createRound,
   guess,
@@ -30,7 +19,6 @@ import {
   canPlay,
   playCard,
   decrees,
-  maxPointsPerSecond,
   selectionSeconds,
   total,
   type Round,
@@ -38,6 +26,8 @@ import {
   type Settings,
 } from "@/lib/court/engine";
 import { Avatar, Btn, Tiles } from "./CourtPreview";
+import { DecreeGuide, DecreeHand } from "./Decrees";
+import { Lexicon } from "./Lexicon";
 import { DiscoverySound } from "./DiscoverySound";
 
 const words = dictionary(entries);
@@ -292,111 +282,6 @@ export default function LocalMatch({ settings, you, leave }: Props) {
   );
 }
 
-const cardFaces = {
-  category: [Tags, "Show category"],
-  early: [Sunrise, "Show length in first 10s"],
-  definition: [BookMarked, "Show definition"],
-  random: [Dices, "Show a random letter"],
-  length: [Ruler, "Show length"],
-  vowels: [WholeWord, "Count vowels"],
-  last: [Flag, "Show last letter"],
-  next: [ArrowRight, "Show next letter"],
-  double: [ChevronsRight, "Show next two letters"],
-  both: [ListChecks, "Show length & vowel count"],
-} as const;
-
-function DecreeHand({
-  cards,
-  round,
-  play,
-}: {
-  cards: Card[];
-  round?: Round;
-  play?: (card: Card) => void;
-}) {
-  return (
-    <div className="decree-hand">
-      {cards.map((card) => {
-        const [Icon, description] = cardFaces[card];
-        const { name, effect, reward, seconds } = decrees[card];
-        const status =
-          round?.active?.card === card
-            ? "Active"
-            : round?.used.includes(card)
-              ? "Played"
-              : card === "early" && round && round.elapsed >= 10
-                ? "Expired"
-                : "";
-        const face = (
-          <>
-            <Icon size={21} aria-hidden="true" />
-            <strong>{name}</strong>
-            <span>{description}</span>
-            <b>{status || `+${reward} · ${seconds}s`}</b>
-          </>
-        );
-        return round && play ? (
-          <button
-            type="button"
-            key={card}
-            className="decree-card"
-            title={effect}
-            disabled={!canPlay(round, card)}
-            onClick={() => play(card)}
-          >
-            {face}
-          </button>
-        ) : (
-          <div key={card} className="decree-card">
-            {face}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function DecreeGuide({ cards }: { cards: Card[] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        className="decree-help"
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <BookOpen size={15} /> Decree guide
-      </button>
-      <dialog className="decree-guide" ref={dialog} aria-labelledby="decree-heading">
-        <h2 id="decree-heading">Royal Decrees</h2>
-        <p>
-          Play up to two, one at a time. Each clue is public and raises your scoring rate
-          immediately, up to {maxPointsPerSecond} points per second. Earn the bonus only if nobody
-          solves before the timer ends.
-        </p>
-        {cards.map((card) => {
-          const { name, effect, reward, seconds, rate } = decrees[card];
-          return (
-            <section key={card}>
-              <strong>{name}</strong>
-              <p>{effect}</p>
-              <b>
-                +{rate / 4} pts/sec · +{reward} after {seconds}s
-              </b>
-            </section>
-          );
-        })}
-        <p>
-          The free length clue rules out Decrees that reveal length. It unlocks letter-position
-          clues when their other conditions are met.
-        </p>
-        <Btn onClick={() => dialog.current?.close()}>Close guide</Btn>
-      </dialog>
-    </>
-  );
-}
-
 function Board({
   round,
   settings,
@@ -448,7 +333,10 @@ function Board({
     else if (
       !round.discoveries.some(
         (item) =>
-          item.time > evidence.current.time && evidence.current.text.startsWith(item.prefix),
+          item.by !== "you" &&
+          item.side === 0 &&
+          item.time > evidence.current.time &&
+          evidence.current.text.startsWith(item.prefix),
       )
     )
       evidence.current = { text: value, time: now() };
@@ -469,12 +357,7 @@ function Board({
   function send() {
     if (chatting) {
       if (!chat.trim()) return;
-      if (
-        chat
-          .toUpperCase()
-          .replace(/[^A-Z]/g, "")
-          .includes(round.secret)
-      ) {
+      if (spoils(chat, round.secret, chatOnly)) {
         setFeedback("Keep the secret until the reveal.");
         return;
       }
@@ -582,7 +465,17 @@ function Board({
           </div>
           <DecreeHand
             cards={round.cards}
-            round={round}
+            state={(card) => ({
+              enabled: canPlay(round, card),
+              status:
+                round.active?.card === card
+                  ? "Active"
+                  : round.used.includes(card)
+                    ? "Played"
+                    : card === "early" && round.elapsed >= 10
+                      ? "Expired"
+                      : "",
+            })}
             play={(card) => update((current) => playCard(current, card))}
           />
         </section>
@@ -737,55 +630,6 @@ function Board({
         </section>
       </div>
     </>
-  );
-}
-
-function Lexicon({ word }: { word: string }) {
-  const [saved, setSaved] = useState<string[]>(() => {
-    try {
-      const items: unknown = JSON.parse(localStorage.getItem("court-lexicon") ?? "[]");
-      return Array.isArray(items)
-        ? items.filter((item) => typeof item === "string" && Object.hasOwn(definitions, item))
-        : [];
-    } catch {
-      return [];
-    }
-  });
-  const [failed, setFailed] = useState(false);
-  function toggle() {
-    const next = saved.includes(word) ? saved.filter((item) => item !== word) : [word, ...saved];
-    try {
-      localStorage.setItem("court-lexicon", JSON.stringify(next));
-      setSaved(next);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }
-  return (
-    <div className="local-books">
-      {definitions[word] && (
-        <button className="text-button" onClick={toggle}>
-          <BookOpen size={16} />
-          {saved.includes(word) ? "Remove from Royal Lexicon" : "Save to Royal Lexicon"}
-        </button>
-      )}
-      {failed && <p role="status">Device storage unavailable.</p>}
-      {saved.length > 0 && (
-        <details>
-          <summary>Royal Lexicon ({saved.length})</summary>
-          {saved.map((item) => (
-            <p key={item}>
-              <strong>{item}</strong> · {definitions[item]}
-            </p>
-          ))}
-        </details>
-      )}
-      <details>
-        <summary>Word list licence</summary>
-        <small>{dictionaryNotice}</small>
-      </details>
-    </div>
   );
 }
 

@@ -14,7 +14,8 @@ export const Route = createFileRoute("/")({
       { title: "Court of Words · May the cleverest reign" },
       {
         name: "description",
-        content: "A playful royal word game. Explore the interactive visual preview.",
+        content:
+          "A playful royal word game for four to ten friends. Solve first to seize the crown.",
       },
       { property: "og:title", content: "Court of Words" },
       { property: "og:description", content: "May the cleverest reign." },

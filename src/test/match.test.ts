@@ -1,0 +1,266 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { exportRooms, importRooms, roomCommand } from "../lib/court/rooms.server";
+import { createRound, guess, houseEarnings } from "../lib/court/engine";
+import { collections } from "../lib/court/word-list";
+import { definitions, draw, spoils } from "../lib/court/words";
+import { players } from "../lib/court/sample";
+
+let now = Date.now();
+type Reply = ReturnType<typeof roomCommand>;
+/** A court of scripted guests sharing one controllable clock. */
+function court(size: number, settings: object = {}) {
+  const host = roomCommand({ action: "create", name: "P0" }, now);
+  const code = host.view.code;
+  const seats: Reply[] = [host];
+  const join = (name: string) => {
+    seats.push(roomCommand({ action: "join", code, name }, now));
+    return seats.length - 1;
+  };
+  for (let index = 1; index < size; index++) join(`P${index}`);
+  const run = (index: number, action: string, data: object = {}) => {
+    const { token } = seats[index]!;
+    const turn = roomCommand({ action: "sync", code, token }, now).view.game?.turn ?? 0;
+    return roomCommand({ action, code, token, turn, ...data }, now).view;
+  };
+  const id = (index: number) => seats[index]!.view.me;
+  const everyone = Array.from({ length: size }, (_, index) => index);
+  /** Moves time on with only these guests still connected. */
+  const wait = (seconds: number, online = everyone) => {
+    for (let step = 0; step < seconds; step++) {
+      now += 1000;
+      for (const index of online)
+        roomCommand({ action: "sync", code, token: seats[index]!.token }, now);
+    }
+  };
+  if (Object.keys(settings).length) run(0, "settings", settings);
+  for (const index of everyone) run(index, "ready", { ready: true });
+  return { code, run, id, join, wait, seats };
+}
+const active = (view: Reply["view"]) => {
+  if (view.game?.phase !== "active") throw Error(`Expected play, got ${view.game?.phase}`);
+  return view.game;
+};
+const reveal = (view: Reply["view"]) => {
+  if (view.game?.phase !== "reveal") throw Error(`Expected reveal, got ${view.game?.phase}`);
+  return view.game;
+};
+beforeEach(() => {
+  now += 1000;
+});
+
+describe("People coming and going", () => {
+  it("skips a Monarch who vanishes while choosing", () => {
+    const { run, id, wait } = court(4);
+    run(0, "start");
+    wait(11, [1, 2, 3]);
+    expect(run(1, "sync").game).toMatchObject({ phase: "selection", monarch: id(1) });
+  });
+  it("hands the crown on when the Monarch leaves, and keeps the match going", () => {
+    const { run, id } = court(4);
+    run(0, "start");
+    run(0, "leave");
+    const view = run(1, "sync");
+    expect(view.host).toBe(id(1));
+    expect(view.members).toHaveLength(3);
+    expect(view.game).toMatchObject({ phase: "selection", monarch: id(1) });
+    expect(() => run(0, "sync")).toThrow("seat has gone");
+  });
+  it("settles a round after a guesser leaves and one is removed", () => {
+    const { run, id, wait } = court(5);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    run(1, "guess", { text: "CANDY" });
+    run(1, "leave");
+    expect(() => run(2, "remove", { player: id(3) })).toThrow("Host only");
+    run(0, "remove", { player: id(3) });
+    run(2, "guess", { text: "CANDLE" });
+    wait(10, [0, 2, 4]);
+    const game = reveal(run(2, "sync"));
+    expect(game.results.find((player) => player.id === id(1))?.points).toBe(40);
+    expect(game.names[id(1)]).toBe("P1");
+    expect(run(0, "next").game).toMatchObject({ monarch: id(2) });
+  });
+  it("seats late arrivals as spectators, then deals them in", () => {
+    const { run, join, wait, id } = court(4);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    const late = join("Late");
+    expect(active(run(late, "sync"))).toMatchObject({ watching: true, solved: false });
+    expect(JSON.stringify(run(late, "sync"))).not.toContain("CANDLE");
+    expect(() => run(late, "guess", { text: "CANDLE" })).toThrow("Chat only");
+    run(1, "guess", { text: "CANDLE" });
+    wait(10, [0, 1, 2, 3, late]);
+    run(0, "next");
+    run(1, "lock", { text: "MEADOW" });
+    run(late, "guess", { text: "MEADOW" });
+    expect(active(run(late, "sync")).solved).toBe(true);
+    expect(active(run(1, "sync")).first).toBe(id(late));
+  });
+  it("returns to the lobby when only one player remains", () => {
+    const { run } = court(4);
+    run(0, "start");
+    for (const index of [1, 2, 3]) run(index, "leave");
+    expect(run(0, "sync").game).toBeNull();
+  });
+});
+
+describe("Every mode, shared", () => {
+  it("offers each player the crown once per Royal Rotation, then ends", () => {
+    const { run, wait } = court(4, { mode: "Royal Rotation", rounds: 1 });
+    let view = run(0, "start");
+    const crowned: string[] = [];
+    const secrets = ["CANDLE", "MEADOW", "PUZZLE", "GARDEN"];
+    for (let turn = 0; turn < 4; turn++) {
+      const monarch = view.game!.monarch;
+      crowned.push(monarch);
+      const index = view.members.findIndex((member) => member.id === monarch);
+      run(index, "lock", { text: secrets[turn] });
+      wait(91);
+      expect(reveal(run(0, "sync")).final).toBe(turn === 3);
+      view = run(0, "next");
+    }
+    expect(new Set(crowned).size).toBe(4);
+    expect(view.game).toBeNull();
+  });
+  it("forfeits a passed turn in Royal Rotation without giving anyone an extra one", () => {
+    const { run, id } = court(4, { mode: "Royal Rotation", rounds: 1 });
+    expect(run(0, "start").game).toMatchObject({ limit: 4 });
+    run(0, "pass");
+    expect(run(1, "sync").game).toMatchObject({ monarch: id(1), limit: 3 });
+  });
+  it("lets everyone guess against the Royal Oracle at the chosen level", () => {
+    const { run, wait } = court(4, { mode: "The Royal Oracle", level: 4 });
+    const game = active(run(0, "start"));
+    expect(game.monarch).toBe("");
+    expect(game.secret).toBeUndefined();
+    wait(91);
+    const { answer } = reveal(run(0, "sync"));
+    expect(collections[4]!.map(({ word }) => word)).toContain(answer);
+  });
+  it("keeps each house's guesses, chat and scores from its rival", () => {
+    const { run, id, wait } = court(5, { mode: "Rival Houses" });
+    const start = run(0, "start");
+    const house = (index: number) => start.members.find((m) => m.id === id(index))!.house;
+    const mine = [0, 1, 2, 3, 4].filter((index) => house(index) === house(0));
+    const rival = [0, 1, 2, 3, 4].find((index) => house(index) !== house(0))!;
+    const secret = Object.keys(definitions).find((word) =>
+      JSON.parse(exportRooms(now)).rooms.some(
+        (room: { code: string; game?: { round: { secret: string } } }) =>
+          room.code === start.code && room.game?.round.secret === word,
+      ),
+    )!;
+    run(mine[1]!, "chat", { text: "psst our plan" });
+    run(mine[1]!, "guess", { text: secret });
+    const seen = active(run(rival, "sync"));
+    expect(JSON.stringify(seen)).not.toContain("psst");
+    expect(JSON.stringify(seen)).not.toContain(secret);
+    expect(seen.first).toBe("house");
+    expect(seen.scores.map((player) => player.id)).not.toContain(id(0));
+    expect(JSON.stringify(seen.feed)).toContain("House Jade solved first");
+    expect(JSON.stringify(run(mine[2]!, "sync").game)).toContain("psst");
+    wait(10);
+    const { houseScores } = reveal(run(0, "sync"));
+    expect(houseScores![house(0)]).toBeGreaterThanOrEqual(100);
+    expect(houseScores![house(rival)]).toBe(0);
+  });
+  it("needs two in each house and lets the host arrange them", () => {
+    const { run, id } = court(4, { mode: "Rival Houses" });
+    expect(run(0, "sync").canStart).toBe(true);
+    expect(run(0, "house", { player: id(1) }).canStart).toBe(false);
+    expect(() => run(0, "start")).toThrow("two in each house");
+    expect(() => run(1, "shuffle")).toThrow("Host only");
+    expect(run(0, "shuffle").canStart).toBe(true);
+    expect(() => run(0, "settings", { houses: ["Jade", "Jade"] })).toThrow("different");
+  });
+  it("scales the larger house's discoveries but not its completions", () => {
+    const round = createRound("CANDLE", "", players.slice(0, 5), ["leo", "ava", "you"]);
+    guess(round, "leo", "CANDY", () => true);
+    guess(round, "mia", "CANDY", () => true);
+    expect(houseEarnings(round)).toEqual([27, 40]);
+    guess(round, "ava", "CANDLE", () => true);
+    expect(houseEarnings(round)[0]).toBe(Math.round((60 * 2) / 3) + 100);
+  });
+});
+
+describe("Fair play", () => {
+  it("credits a guess begun before a rival found its letters, and never shows drafts", () => {
+    const { run, id, wait } = court(4);
+    run(0, "start");
+    run(0, "lock", { text: "BUTTERFLY" });
+    run(3, "guess", { text: "BUG" });
+    wait(2);
+    run(1, "sync", { draft: "butt" });
+    wait(1);
+    run(2, "guess", { text: "BUTTON" });
+    wait(1);
+    run(1, "sync", { draft: "butte" });
+    expect(exportRooms(now)).not.toMatch(/butte"/i);
+    expect(JSON.stringify(run(0, "sync")).toUpperCase()).not.toContain('"BUTTE"');
+    run(1, "guess", { text: "BUTTER" });
+    const mine = () => active(run(1, "sync")).scores.find((player) => player.id === id(1))!.points;
+    expect(mine()).toBe(30);
+  });
+  it("catches misspelt answers from people who know, without tipping off guessers", () => {
+    for (const text of ["candel", "it's KANDLE", "c a n d l e", "c4ndl3", "eldnac"])
+      expect(spoils(text, "CANDLE", true)).toBe(true);
+    expect(spoils("I can handle this", "CANDLE", false)).toBe(false);
+    expect(spoils("nice guess everyone", "CANDLE", true)).toBe(false);
+    expect(spoils("candel", "CANDLE", false)).toBe(false);
+    expect(spoils("a story", "STAR", true)).toBe(false);
+    const { run } = court(4);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    expect(() => run(0, "chat", { text: "candel" })).toThrow("Keep the secret");
+    expect(() => run(1, "chat", { text: "candel" })).not.toThrow();
+  });
+  it("mutes a player for everyone once enough people report them", () => {
+    const { run, id, wait } = court(5);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    run(1, "report", { player: id(4) });
+    expect(run(0, "sync").members[4]).toMatchObject({ reports: 1, silenced: false });
+    expect(run(2, "sync").members[4]).toMatchObject({ reports: 0 });
+    run(2, "report", { player: id(4) });
+    expect(() => run(4, "chat", { text: "hello" })).toThrow("muted");
+    run(2, "report", { player: id(4) });
+    wait(1);
+    expect(() => run(4, "chat", { text: "hello" })).not.toThrow();
+  });
+  it("gives the free length clue to the Monarch alone and suggests spellings", () => {
+    const { run } = court(4);
+    run(0, "start");
+    expect(() => run(0, "lock", { text: "CHAMPIAN" })).toThrow("Did you mean CHAMPION");
+    run(0, "lock", { text: "CANDLE" });
+    expect(() => run(1, "length")).toThrow("Unavailable");
+    expect(run(0, "length") && active(run(1, "sync")).tiles).toBe("C_____");
+  });
+});
+
+describe("Words and saving", () => {
+  it("offers 200 distinct words whose clues never contain them", () => {
+    const all = collections.flat();
+    expect(new Set(all.map(({ word }) => word)).size).toBe(200);
+    for (const { word, category, definition } of all) {
+      expect(word).toMatch(/^[A-Z]{4,}$/);
+      expect(`${category} ${definition}`.toUpperCase()).not.toContain(word);
+    }
+  });
+  it("still deals three words once every one has been played", () => {
+    expect(draw(0, Object.keys(definitions))).toHaveLength(3);
+    const familiar = collections[0]!.map(({ word }) => word);
+    expect(draw(0, familiar).some((word) => familiar.includes(word))).toBe(false);
+  });
+  it("carries a round through a restart, giving back the time lost", () => {
+    const { run, code, seats } = court(4);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    run(1, "guess", { text: "CASTLE" });
+    const before = active(run(1, "sync")).seconds;
+    const saved = exportRooms(now).replaceAll(code, "ABCDEF");
+    now += 3600000;
+    importRooms(saved, now);
+    const token = seats[1]!.token;
+    const view = roomCommand({ action: "sync", code: "ABCDEF", token }, now).view;
+    expect(active(view)).toMatchObject({ prefix: "CA", seconds: before });
+  });
+});

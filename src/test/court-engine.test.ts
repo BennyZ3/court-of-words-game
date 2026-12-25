@@ -122,7 +122,7 @@ describe("Local matches", () => {
     expect(round.awards["you"]?.letters).toBe(30);
   });
   it("offers distinct defined words and spelling corrections", () => {
-    expect(Object.keys(definitions)).toHaveLength(40);
+    expect(Object.keys(definitions)).toHaveLength(200);
     for (const [word, definition] of Object.entries(definitions)) {
       expect(word).toMatch(/^[A-Z]+$/);
       expect(definition).toBeTruthy();

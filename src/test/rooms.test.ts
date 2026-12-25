@@ -15,6 +15,7 @@ it("keeps choices private and settles a human multiplayer solve", () => {
   expect(run(1, "guess", "CANDY").game).toMatchObject({ prefix: "CAND" });
   run(2, "guess", "CANDLE");
   expect(JSON.stringify(run(3, "sync"))).not.toContain("CANDLE");
+  run(2, "sync", "", 9000);
   expect(run(3, "sync", "", 10000).game).toMatchObject({ phase: "reveal", answer: "CANDLE" });
   expect(run(0, "next", "", 10000).game).toMatchObject({ turn: 2, monarch: seats[2]!.view.me });
 });

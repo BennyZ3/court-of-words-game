@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
 import entries from "an-array-of-english-words/index.json";
-import { dictionary, draw, definitions, deal, shuffle } from "./words";
+import { dictionary, draw, definitions, deal, levels, shuffle, spoils } from "./words";
 import {
   createRound,
   guess,
@@ -10,9 +10,14 @@ import {
   tick,
   selectionSeconds,
   decrees,
+  houses,
+  houseEarnings,
+  modes,
   playCard,
   canPlay,
+  side,
   type Card,
+  type DraftEvidence,
   type Round,
 } from "./engine";
 const words = dictionary(entries);
@@ -25,7 +30,10 @@ const command = z.object({
     "ready",
     "leave",
     "remove",
+    "report",
     "settings",
+    "house",
+    "shuffle",
     "start",
     "lock",
     "pass",
@@ -33,10 +41,11 @@ const command = z.object({
     "chat",
     "next",
     "decree",
+    "length",
     "reroll",
   ]),
   text: z.string().trim().max(256).default(""),
-  prediction: z.string().default(""),
+  prediction: z.string().max(64).default(""),
   player: z.string().max(64).default(""),
   turn: z.number().int().default(0),
   code: z.string().trim().toUpperCase().max(8).default(""),
@@ -45,105 +54,280 @@ const command = z.object({
   colour: z.enum(["gold", "mint", "lilac", "coral", "blue", "pink"]).default("gold"),
   shape: z.enum(["arch", "circle", "square"]).default("arch"),
   ready: z.boolean().default(false),
-  rounds: z.number().int().min(2).max(12).multipleOf(2).default(2),
+  mode: z.enum(modes).optional(),
+  rounds: z.number().int().min(1).max(12).optional(),
+  level: z
+    .number()
+    .int()
+    .min(0)
+    .max(levels.length - 1)
+    .optional(),
+  bypass: z.boolean().optional(),
+  houses: z.array(z.string()).length(2).optional(),
+  /** A guess still being typed. Only ever used to time-stamp it, never shown or saved. */
+  draft: z.string().max(64).optional(),
 });
-type Seat = Player & { seen: number; ready: boolean };
+type Mode = (typeof modes)[number];
+type Seat = Player & {
+  seen: number;
+  ready: boolean;
+  house: number;
+  /** Seats that reported this player's chat. */
+  reports: string[];
+};
+type Stats = {
+  guesses: number;
+  discovered: number;
+  solves: number;
+  crown: number;
+  fastest: number;
+};
 type Game = {
   turn: number;
   monarch: string;
   reign: number;
   passed: string[];
   options: string[];
-  used: string[];
   started: number;
   round: Round | null;
   deck: Card[];
+  /** Royal Rotation: the crowns still to be offered. */
+  queue: string[];
+  /** Everyone who has played, so people who leave keep their name in the results. */
+  names: Record<string, string>;
+  stats: Record<string, Stats>;
+  /** How often two players made the same guess, keyed by both ids. */
+  twins: Record<string, number>;
+  houseScores: number[];
 };
 type Room = {
   code: string;
   host: string;
   seats: Map<string, Seat>;
   updated: number;
+  mode: Mode;
   rounds: number;
+  level: number;
+  bypass: boolean;
+  houses: string[];
+  /** Secrets already played, kept across rematches. */
+  used: string[];
   game?: Game;
 };
 /** The room or seat no longer exists, so retrying cannot help. */
 class GoneError extends Error {}
 const rooms = new Map<string, Room>();
+/** Private typing evidence by seat id. Kept out of rooms so it can never be saved or sent. */
+const drafts = new Map<string, DraftEvidence>();
 const lifetime = 86400000;
-function selection(monarch: string, now: number, previous?: Game): Game {
-  const used = previous?.used ?? [];
-  return {
-    monarch,
-    turn: (previous?.turn ?? 0) + 1,
-    options: draw(-1, used),
-    used,
-    started: now,
-    round: null,
-    passed: [],
-    reign: previous?.monarch === monarch ? previous.reign + 1 : 1,
-    deck: shuffle(Object.keys(decrees) as Card[]),
-  };
+const maxRooms = 500;
+const away = 10000;
+
+const roundChoices = (mode: Mode) => (mode === "Royal Rotation" ? [1, 2, 3] : [2, 4, 6, 8, 10, 12]);
+const oracleOnly = (room: Room) => room.mode === "The Royal Oracle" || room.mode === "Rival Houses";
+const present = (seat: Seat | undefined, now: number) => !!seat && now - seat.seen < away;
+const seatOf = (room: Room, id: string) => [...room.seats.values()].find((seat) => seat.id === id);
+
+function offer(room: Room) {
+  const options = draw(oracleOnly(room) ? room.level : -1, room.used);
+  // Every word has been played: start the list again rather than refuse the hand just dealt.
+  if (options.some((word) => room.used.includes(word))) room.used = [];
+  return options;
+}
+/** Opens the next turn. With no Monarch, the Royal Oracle sets the word at once. */
+function open(room: Room, game: Game, monarch: string, now: number) {
+  game.turn++;
+  game.reign = game.monarch === monarch ? game.reign + 1 : 1;
+  game.monarch = monarch;
+  game.passed = [];
+  game.options = offer(room);
+  game.started = now;
+  game.round = null;
+  game.deck = shuffle(Object.keys(decrees) as Card[]);
+  if (!monarch) lock(room, game, game.options[0]!, now);
+}
+function fromQueue(room: Room, game: Game, now: number) {
+  const index = game.queue.findIndex((id) => present(seatOf(room, id), now));
+  if (index >= 0) return game.queue.splice(index, 1)[0]!;
+  game.queue.shift();
+  return "";
+}
+function successor(room: Room, game: Game, round: Round, now: number) {
+  if (oracleOnly(room)) return "";
+  if (room.mode === "Royal Rotation") return fromQueue(room, game, now);
+  const next = round.first || game.monarch;
+  if (present(seatOf(room, next), now) && !(next === game.monarch && game.reign >= 3)) return next;
+  return (
+    [...room.seats.values()].find((seat) => seat.id !== game.monarch && present(seat, now))?.id ??
+    ""
+  );
+}
+/** The Monarch passed, left or vanished before choosing: offer the crown to someone else. */
+function passCrown(room: Room, game: Game, now: number) {
+  game.passed.push(game.monarch);
+  game.monarch =
+    room.mode === "Royal Rotation"
+      ? game.queue.length
+        ? fromQueue(room, game, now)
+        : ""
+      : ([...room.seats.values()].find(
+          (seat) => !game.passed.includes(seat.id) && present(seat, now),
+        )?.id ?? "");
+  game.reign = 1;
+  game.started = now;
+  game.options = offer(room);
+  if (!game.monarch) lock(room, game, game.options[0]!, now);
 }
 function lock(room: Room, game: Game, word: string, now: number, prediction = "") {
-  const roster = [...room.seats.values()].map(({ id, name, shape, colour, points }) => ({
+  const seats = [...room.seats.values()];
+  const roster = seats.map(({ id, name, shape, colour, points }) => ({
     id,
     name,
     shape,
     colour,
     points,
   }));
+  for (const seat of seats) game.names[seat.id] = seat.name;
   const { cards, clues } = deal(game.deck, word);
-  game.round = createRound(word, game.monarch, roster, false, prediction, cards, clues);
-  game.used.push(word);
+  const first =
+    room.mode === "Rival Houses" && seats.filter((seat) => seat.house === 0).map((seat) => seat.id);
+  game.round = createRound(word, game.monarch, roster, first, prediction, cards, clues);
+  game.round.houseNames = room.houses.map((house) => `House ${house}`);
+  room.used.push(word);
   game.started = now;
+}
+/** Guesses more than one person made in a round, with who made them. */
+function sharedGuesses(round: Round) {
+  const by = new Map<string, Set<string>>();
+  for (const { kind, text, id } of round.feed)
+    if (kind === "guess") by.set(text, (by.get(text) ?? new Set()).add(id));
+  return [...by]
+    .filter(([, ids]) => ids.size > 1)
+    .map(([text, ids]) => ({ text, players: [...ids] }));
+}
+function settle(room: Room, game: Game, round: Round) {
+  for (const { id, points } of standings(round)) {
+    const seat = seatOf(room, id);
+    if (seat) seat.points = points;
+    drafts.delete(id);
+    const award = round.awards[id]!;
+    const stats = (game.stats[id] ??= {
+      guesses: 0,
+      discovered: 0,
+      solves: 0,
+      crown: 0,
+      fastest: 0,
+    });
+    stats.guesses += award.guesses;
+    stats.discovered += award.discovered;
+    stats.crown += award.survival + award.bonus;
+    if (award.solvedAt !== null) {
+      stats.solves++;
+      const seconds = Math.max(1, Math.round(award.solvedAt));
+      stats.fastest = stats.fastest ? Math.min(stats.fastest, seconds) : seconds;
+    }
+  }
+  if (round.teams)
+    houseEarnings(round).forEach((points, team) => (game.houseScores[team]! += points));
+  for (const { players } of sharedGuesses(round))
+    players.forEach((left, index) => {
+      for (const right of players.slice(index + 1)) {
+        const key = [left, right].sort().join(" ");
+        game.twins[key] = (game.twins[key] ?? 0) + 1;
+      }
+    });
 }
 function advanceClock(room: Room, now: number) {
   const game = room.game;
   if (!game) return;
   const expiry = game.started + selectionSeconds * 1000;
   if (!game.round && now >= expiry) lock(room, game, shuffle(game.options)[0]!, expiry);
+  else if (!game.round && !present(seatOf(room, game.monarch), now)) passCrown(room, game, now);
   if (game.round && !game.round.done) {
     tick(game.round, (now - game.started) / 1000);
-    if (game.round.done) {
-      const results = standings(game.round);
-      for (const seat of room.seats.values())
-        seat.points = results.find((player) => player.id === seat.id)!.points;
-    }
+    if (game.round.done) settle(room, game, game.round);
   }
+}
+const limit = (room: Room, game: Game) =>
+  room.mode === "Royal Rotation" ? game.turn + game.queue.length : room.rounds;
+function isFinal(room: Room, game: Game) {
+  const seats = [...room.seats.values()];
+  return (
+    game.turn >= limit(room, game) ||
+    seats.length < 2 ||
+    (room.mode === "Rival Houses" &&
+      [0, 1].some((house) => !seats.some((seat) => seat.house === house)))
+  );
+}
+function honours(game: Game) {
+  const best = (title: string, pick: (stats: Stats) => number, unit: string, lowest = false) => {
+    const scores = Object.entries(game.stats)
+      .map(([id, stats]) => ({ id, value: pick(stats) }))
+      .filter((entry) => entry.value > 0);
+    if (!scores.length) return [];
+    const values = scores.map((entry) => entry.value);
+    const top = lowest ? Math.min(...values) : Math.max(...values);
+    return [
+      {
+        title,
+        players: scores.filter((entry) => entry.value === top).map((entry) => entry.id),
+        detail: `${top} ${unit}${top === 1 ? "" : "s"}`,
+      },
+    ];
+  };
+  const pairs = Object.entries(game.twins).sort((left, right) => right[1] - left[1]);
+  return [
+    ...best("Trailblazer", (stats) => stats.discovered, "letter"),
+    ...best("Wordsmith", (stats) => stats.solves, "solve"),
+    ...best("Lightning Reflexes", (stats) => stats.fastest, "second", true),
+    ...best("Crown Keeper", (stats) => stats.crown, "crown point"),
+    ...pairs.slice(0, 1).map(([key, count]) => ({
+      title: "Mind Twins",
+      players: key.split(" "),
+      detail: `${count} shared guess${count === 1 ? "" : "es"}`,
+    })),
+  ];
 }
 function gameView(room: Room, seat: Seat, now: number) {
   const game = room.game;
   if (!game) return null;
-  const { turn, monarch, round } = game;
+  const { turn, monarch, round, names } = game;
   const mine = monarch === seat.id;
+  const shared = { turn, monarch, names, limit: limit(room, game), final: isFinal(room, game) };
   if (!round)
     return {
+      ...shared,
       phase: "selection" as const,
-      turn,
-      monarch,
-      seconds: Math.ceil(selectionSeconds - (now - game.started) / 1000),
+      seconds: Math.max(0, Math.ceil(selectionSeconds - (now - game.started) / 1000)),
       options: mine ? game.options : [],
+      deck: mine ? game.deck : [],
     };
   if (round.done)
     return {
+      ...shared,
       phase: "reveal" as const,
-      turn,
-      monarch,
       answer: round.secret,
-      definition: definitions[round.secret],
+      definition: definitions[round.secret] ?? "Custom word",
       first: round.first,
+      solvedAt: round.first ? Math.floor(round.awards[round.first]!.solvedAt!) : 0,
       prophecy: round.prophecy,
       awards: round.awards,
+      results: standings(round).map((player) => ({ ...player, house: side(round, player.id) })),
+      matches: sharedGuesses(round),
+      houseScores: round.teams ? game.houseScores : null,
+      honours: shared.final ? honours(game) : [],
+      stats: shared.final ? game.stats[seat.id] : undefined,
     };
-  const board = round.boards[0]!;
+  const watching = !round.awards[seat.id];
+  const team = round.teams ? seat.house : 0;
+  const board = round.boards[team]!;
   const scores = round.frozenScores ?? standings(round);
   return {
+    ...shared,
     phase: "active" as const,
-    turn,
-    monarch,
     seconds: Math.ceil(round.deadline - round.elapsed),
-    first: round.first,
+    // In Rival Houses the feed names the winning house, never the person.
+    first: round.first ? (round.teams ? "house" : round.first) : "",
     prefix: board.prefix,
     tiles: Array.from(board.lengthKnown ? round.secret : board.prefix, (letter, index) =>
       index < board.prefix.length ||
@@ -153,18 +337,58 @@ function gameView(room: Room, seat: Seat, now: number) {
         : "_",
     ).join(""),
     secret: mine ? round.secret : undefined,
-    solved: round.awards[seat.id]?.solvedAt !== null,
-    cards: mine ? round.cards.map((card) => ({ card, enabled: canPlay(round, card) })) : [],
+    watching,
+    solved: !watching && round.awards[seat.id]!.solvedAt !== null,
+    lengthKnown: board.lengthKnown,
+    cards: mine
+      ? round.cards.map((card) => ({
+          card,
+          enabled: canPlay(round, card),
+          used: round.used.includes(card),
+        }))
+      : [],
     active: round.active
       ? { card: round.active.card, seconds: Math.ceil(round.active.end - round.elapsed) }
       : null,
     vowels: round.vowels ? (round.secret.match(/[AEIOU]/g)?.length ?? 0) : null,
-    feed: round.feed.slice(-60),
-    scores,
+    feed: round.feed
+      .map((entry, key) => ({ ...entry, key }))
+      .filter((entry) => !round.teams || entry.side === team || entry.side === -1)
+      .slice(-60),
+    scores: scores.filter((player) => !round.teams || side(round, player.id) === team),
+    rivalLetters: round.teams ? round.boards[1 - team]!.prefix.length : null,
   };
+}
+function dropSeat(room: Room, key: string, now: number) {
+  const seat = room.seats.get(key);
+  if (!seat) return;
+  room.seats.delete(key);
+  drafts.delete(seat.id);
+  if (!room.seats.size) {
+    rooms.delete(room.code);
+    return;
+  }
+  for (const other of room.seats.values())
+    other.reports = other.reports.filter((id) => id !== seat.id);
+  if (room.host === seat.id)
+    room.host = ([...room.seats.values()].find((other) => present(other, now)) ??
+      [...room.seats.values()][0]!)!.id;
+  const game = room.game;
+  if (!game) return;
+  game.queue = game.queue.filter((id) => id !== seat.id);
+  if (room.seats.size < 2) endMatch(room);
+  else if (!game.round && game.monarch === seat.id) passCrown(room, game, now);
+}
+function endMatch(room: Room) {
+  delete room.game;
+  for (const seat of room.seats.values()) {
+    seat.ready = false;
+    drafts.delete(seat.id);
+  }
 }
 function maintain(room: Room, now: number) {
   if (now - room.updated >= lifetime) {
+    for (const seat of room.seats.values()) drafts.delete(seat.id);
     rooms.delete(room.code);
     return;
   }
@@ -172,40 +396,237 @@ function maintain(room: Room, now: number) {
   const seats = [...room.seats.values()];
   const host = seats.find((seat) => seat.id === room.host);
   if (!host || now - host.seen >= 30000)
-    room.host = seats.find((seat) => now - seat.seen < 10000)?.id ?? seats[0]!.id;
+    room.host = seats.find((seat) => present(seat, now))?.id ?? seats[0]!.id;
 }
+/** Two or more players, and at least half of the others, silence a reported player's chat. */
+const silenced = (room: Room, seat: Seat) =>
+  seat.reports.length >= Math.max(2, Math.ceil((room.seats.size - 1) / 2));
 function snapshot(room: Room, seat: Seat, now: number) {
-  const members = [...room.seats.values()].map(({ seen, ...player }) => ({
-    ...player,
-    connected: now - seen < 10000,
+  const hosting = seat.id === room.host;
+  const members = [...room.seats.values()].map((member) => ({
+    id: member.id,
+    name: member.name,
+    colour: member.colour,
+    shape: member.shape,
+    points: member.points,
+    ready: member.ready,
+    house: member.house,
+    connected: present(member, now),
+    silenced: silenced(room, member),
+    reported: member.reports.includes(seat.id),
+    reports: hosting ? member.reports.length : 0,
   }));
+  const balanced =
+    room.mode !== "Rival Houses" ||
+    [0, 1].every((house) => members.filter((member) => member.house === house).length >= 2);
   return {
     code: room.code,
     host: room.host,
     me: seat.id,
+    mode: room.mode,
     rounds: room.rounds,
+    roundChoices: roundChoices(room.mode),
+    level: room.level,
+    bypass: room.bypass,
+    houses: room.houses,
     members,
     game: gameView(room, seat, now),
-    canStart: members.length >= 4 && members.every((member) => member.connected && member.ready),
+    canStart:
+      members.length >= 4 &&
+      balanced &&
+      members.every((member) => member.connected && member.ready),
   };
 }
 export type RoomView = ReturnType<typeof snapshot>;
+/** Remembers when a guess was begun, so a rival's discovery mid-word is not wholly lost to it. */
+function noteDraft(room: Room, seat: Seat, draft: string) {
+  const round = room.game?.round;
+  if (!round || round.done || round.first || !round.awards[seat.id]) return;
+  const text = draft.trim().toUpperCase();
+  const known = drafts.get(seat.id);
+  const team = side(round, seat.id);
+  if (!text || !text.startsWith(round.secret[0]!)) {
+    drafts.delete(seat.id);
+    return;
+  }
+  const waiting =
+    known &&
+    round.discoveries.some(
+      (item) =>
+        item.by !== seat.id &&
+        item.side === team &&
+        item.time > known.time &&
+        round.elapsed - item.time <= 4 &&
+        known.text.startsWith(item.prefix),
+    );
+  if (!waiting && known?.text !== text) drafts.set(seat.id, { text, time: round.elapsed });
+}
+function smallerHouse(room: Room) {
+  const seats = [...room.seats.values()];
+  const first = seats.filter((seat) => seat.house === 0).length;
+  return first > seats.length - first ? 1 : 0;
+}
+type Request = z.infer<typeof command>;
+/** Things the host arranges in the lobby. */
+function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
+  if (request.action === "ready") {
+    seat.ready = request.ready;
+    return;
+  }
+  if (request.action === "sync") return;
+  if (seat.id !== room.host) throw Error("Host only.");
+  if (request.action === "settings") {
+    if (request.mode && request.mode !== room.mode) {
+      room.mode = request.mode;
+      room.rounds = roundChoices(room.mode)[0]!;
+    }
+    if (request.rounds !== undefined) {
+      if (!roundChoices(room.mode).includes(request.rounds)) throw Error("Choose a listed length.");
+      room.rounds = request.rounds;
+    }
+    if (request.level !== undefined) room.level = request.level;
+    if (request.bypass !== undefined) room.bypass = request.bypass;
+    if (request.houses) {
+      const [left, right] = request.houses;
+      if (left === right || ![left, right].every((name) => houses.includes(name!)))
+        throw Error("Choose two different houses.");
+      room.houses = request.houses;
+    }
+  } else if (request.action === "house") {
+    const player = seatOf(room, request.player);
+    if (player) player.house = 1 - player.house;
+  } else if (request.action === "shuffle")
+    shuffle([...room.seats.values()]).forEach((player, index) => (player.house = index % 2));
+  else if (request.action === "start") {
+    if (!snapshot(room, seat, now).canStart)
+      throw Error(
+        room.mode === "Rival Houses"
+          ? "You need four ready players, with at least two in each house."
+          : "The host needs at least four ready players.",
+      );
+    const seats = [...room.seats.values()];
+    for (const player of seats) player.points = 0;
+    const order = [seat, ...seats.filter((player) => player !== seat)].map((player) => player.id);
+    const game: Game = {
+      turn: 0,
+      monarch: "",
+      reign: 0,
+      passed: [],
+      options: [],
+      started: now,
+      round: null,
+      deck: [],
+      queue:
+        room.mode === "Royal Rotation"
+          ? Array.from({ length: room.rounds }, () => order).flat()
+          : [],
+      names: {},
+      stats: {},
+      twins: {},
+      houseScores: [0, 0],
+    };
+    for (const player of seats) game.names[player.id] = player.name;
+    room.game = game;
+    open(
+      room,
+      game,
+      oracleOnly(room) ? "" : room.mode === "Royal Rotation" ? game.queue.shift()! : seat.id,
+      now,
+    );
+    schedule();
+  } else throw Error("Action unavailable.");
+}
+/** Everything players do during a match. */
+function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now: number) {
+  if (request.turn !== game.turn) throw Error("Round changed.");
+  const { action, text } = request;
+  const round = game.round;
+  const mine = seat.id === game.monarch;
+  if (!round) {
+    if (!mine) throw Error("Action unavailable.");
+    if (action === "lock") {
+      const word = text.toUpperCase();
+      if (room.used.includes(word)) throw Error("Already played. Choose another word.");
+      if (!words.valid(word) && !(room.bypass && /^[A-Z]{2,30}$/.test(word))) {
+        const suggestion = /^[A-Z]+$/.test(word) ? words.suggest(word) : "";
+        throw Error(
+          suggestion ? `Not recognised. Did you mean ${suggestion}?` : "Choose a recognised word.",
+        );
+      }
+      if (
+        request.prediction &&
+        (request.prediction === seat.id || !seatOf(room, request.prediction))
+      )
+        throw Error("Choose another player.");
+      lock(room, game, word, now, request.prediction);
+    } else if (action === "reroll") game.options = offer(room);
+    else if (action === "pass") passCrown(room, game, now);
+    else throw Error("Choose a word or pass.");
+    return;
+  }
+  if (round.done) {
+    if (action !== "next" || seat.id !== room.host) throw Error("Action unavailable.");
+    if (isFinal(room, game)) endMatch(room);
+    else {
+      open(room, game, successor(room, game, round, now), now);
+      schedule();
+    }
+    return;
+  }
+  if (action === "guess") {
+    const error = guess(round, seat.id, text, words.valid, drafts.get(seat.id));
+    if (error) throw Error(error);
+    drafts.delete(seat.id);
+  } else if (action === "chat") {
+    const award = round.awards[seat.id];
+    if (!text) throw Error("Enter a message.");
+    if (silenced(room, seat)) throw Error("The court has muted your chat.");
+    if (spoils(text, round.secret, mine || (!!award && award.solvedAt !== null)))
+      throw Error("Keep the secret until the reveal.");
+    const key = `chat ${seat.id}`;
+    if ((round.cooldown[key] ?? 0) > round.elapsed) throw Error("One message at a time.");
+    round.cooldown[key] = round.elapsed + 0.5;
+    round.feed.push({
+      id: seat.id,
+      text,
+      kind: "chat",
+      side: round.teams ? seat.house : 0,
+      points: 0,
+    });
+    game.names[seat.id] = seat.name;
+  } else if (action === "decree" && mine && round.cards.includes(text as Card))
+    playCard(round, text as Card);
+  else if (action === "length" && mine && !round.first)
+    for (const board of round.boards) board.lengthKnown = true;
+  else throw Error("Unavailable during play.");
+}
 export function roomCommand(input: unknown, now = Date.now()) {
   const request = command.parse(input);
   for (const room of rooms.values()) maintain(room, now);
   const joining = request.action === "create" || request.action === "join";
   let code = request.code;
   if (request.action === "create") {
+    if (rooms.size >= maxRooms) throw Error("Every court is busy. Try again later.");
     do {
       code = crypto.randomUUID().slice(0, 6).toUpperCase();
     } while (rooms.has(code));
-    rooms.set(code, { code, host: "", seats: new Map(), updated: now, rounds: 2 });
+    rooms.set(code, {
+      code,
+      host: "",
+      seats: new Map(),
+      updated: now,
+      mode: "Seize the Crown",
+      rounds: 2,
+      level: 0,
+      bypass: false,
+      houses: ["Jade", "Ruby"],
+      used: [],
+    });
   }
   const room = rooms.get(code);
   if (!room) throw new GoneError("Court not found or expired.");
   const token = joining ? crypto.randomUUID() : request.token;
   if (joining) {
-    if (room.game) throw Error("Match already in progress.");
     if (room.seats.size >= 10) throw Error("Court is full.");
     const id = crypto.randomUUID();
     if (!room.host) room.host = id;
@@ -217,115 +638,56 @@ export function roomCommand(input: unknown, now = Date.now()) {
       ready: false,
       points: 0,
       seen: now,
+      house: smallerHouse(room),
+      reports: [],
     });
+    // Late arrivals watch the current round and play from the next one.
+    if (room.game) {
+      room.game.names[id] = request.name;
+      if (room.mode === "Royal Rotation") room.game.queue.push(id);
+    }
   }
   const seat = room.seats.get(token);
   if (!seat) throw new GoneError("Your seat has gone. Join again.");
   seat.seen = room.updated = now;
-  const game = room.game;
-  if (game && request.action !== "sync") {
-    if (request.turn !== game.turn) throw Error("Round changed.");
-    const round = game.round;
-    const others = [...room.seats.values()].filter((player) => player.id !== game.monarch);
-    if (request.action === "next" && round?.done && seat.id === room.host) {
-      if (game.turn === room.rounds) {
-        delete room.game;
-        for (const player of room.seats.values()) player.ready = false;
-      } else {
-        let next = round.first || game.monarch;
-        if (!next || (next === game.monarch && game.reign >= 3)) next = others[0]!.id;
-        room.game = selection(next, now, game);
-        schedule();
-      }
-    } else if (!round && seat.id === game.monarch) {
-      if (request.action === "lock") {
-        const word = request.text.toUpperCase();
-        if (!words.valid(word) || game.used.includes(word))
-          throw Error("Choose a recognised, unused word.");
-        if (request.prediction && !others.some((player) => player.id === request.prediction))
-          throw Error("Choose another player.");
-        lock(room, game, word, now, request.prediction);
-      } else if (request.action === "reroll") game.options = draw(-1, game.used);
-      else if (request.action === "pass") {
-        game.passed.push(seat.id);
-        game.monarch =
-          others.find((player) => !game.passed.includes(player.id) && now - player.seen < 10000)
-            ?.id ?? "";
-        game.reign = 1;
-        game.started = now;
-        game.options = draw(-1, game.used);
-        if (!game.monarch) lock(room, game, game.options[0]!, now);
-      } else throw Error("Choose a word or pass.");
-    } else if (round && !round.done) {
-      if (request.action === "guess") {
-        const error = guess(round, seat.id, request.text, words.valid);
-        if (error) throw Error(error);
-      } else if (request.action === "chat") {
-        if (
-          !request.text ||
-          request.text
-            .toUpperCase()
-            .replace(/[^A-Z]/g, "")
-            .includes(round.secret)
-        )
-          throw Error("Enter a message without the answer.");
-        round.feed.push({ id: seat.id, text: request.text, kind: "chat", side: 0, points: 0 });
-      } else if (
-        request.action === "decree" &&
-        seat.id === game.monarch &&
-        round.cards.includes(request.text as Card)
-      )
-        playCard(round, request.text as Card);
-      else throw Error("Unavailable during play.");
-    } else throw Error("Action unavailable.");
-    return { token, view: snapshot(room, seat, now) };
-  }
-  if (request.action === "start") {
-    if (seat.id !== room.host || !snapshot(room, seat, now).canStart)
-      throw Error("The host needs at least four ready players.");
-    for (const player of room.seats.values()) player.points = 0;
-    room.game = selection(seat.id, now);
-    schedule();
-  }
-  if (request.action === "ready") seat.ready = request.ready;
-  if (request.action === "settings") {
-    if (seat.id !== room.host) throw Error("Host only.");
-    room.rounds = request.rounds;
-  }
-  if (request.action === "remove") {
+  if (request.action === "leave") dropSeat(room, token, now);
+  else if (request.action === "remove") {
     if (seat.id !== room.host) throw Error("Host only.");
     for (const [key, player] of room.seats)
-      if (player.id === request.player && player !== seat) room.seats.delete(key);
-  }
-  if (request.action === "leave") {
-    room.seats.delete(token);
-    if (!room.seats.size) rooms.delete(code);
-    else maintain(room, now);
+      if (player.id === request.player && player !== seat) dropSeat(room, key, now);
+  } else if (request.action === "report") {
+    const player = seatOf(room, request.player);
+    if (!player || player === seat) throw Error("Choose another player.");
+    player.reports = player.reports.includes(seat.id)
+      ? player.reports.filter((id) => id !== seat.id)
+      : [...player.reports, seat.id];
+  } else if (!joining) {
+    if (request.draft !== undefined) noteDraft(room, seat, request.draft);
+    if (request.action !== "sync" && room.game) matchCommand(room, room.game, seat, request, now);
+    else lobbyCommand(room, seat, request, now);
   }
   return { token, view: snapshot(room, seat, now) };
 }
-export async function handleRoom(request: Request) {
+const problem = (error: string, status: number) => Response.json({ error }, { status });
+export async function handleRoom(request: globalThis.Request) {
   if (
     request.method !== "POST" ||
     !request.headers.get("content-type")?.startsWith("application/json")
   )
     return new Response(null, { status: 405 });
+  const body = await request.text();
+  if (body.length > 4096) return problem("Request too large.", 413);
   try {
-    const reply = roomCommand(await request.json());
+    const reply = roomCommand(JSON.parse(body));
     return Response.json(
       { ...reply, origins: await inviteOrigins(request.url) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    return Response.json(
-      {
-        error:
-          error instanceof Error && !(error instanceof z.ZodError)
-            ? error.message
-            : "Invalid room request.",
-      },
-      { status: error instanceof GoneError ? 410 : 400 },
-    );
+    if (error instanceof GoneError) return problem(error.message, 410);
+    const expected =
+      error instanceof Error && !(error instanceof z.ZodError) && !(error instanceof SyntaxError);
+    return problem(expected ? error.message : "Invalid room request.", 400);
   }
 }
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -341,3 +703,29 @@ function schedule() {
   }, 500);
 }
 if (import.meta.hot) import.meta.hot.dispose(() => clearInterval(timer));
+
+/** Everything needed to carry on after a restart. Contains answers and seat tokens: keep private. */
+export function exportRooms(now = Date.now()) {
+  return JSON.stringify({
+    version: 1,
+    saved: now,
+    rooms: [...rooms.values()].map((room) => ({ ...room, seats: [...room.seats] })),
+  });
+}
+/** Restores saved courts, giving back the time the server was down. */
+export function importRooms(json: string, now = Date.now()) {
+  const data = JSON.parse(json) as {
+    version: number;
+    saved: number;
+    rooms: (Omit<Room, "seats"> & { seats: [string, Seat][] })[];
+  };
+  if (data.version !== 1) return;
+  for (const saved of data.rooms) {
+    if (rooms.has(saved.code) || now - saved.updated >= lifetime) continue;
+    const room: Room = { ...saved, seats: new Map(saved.seats) };
+    for (const seat of room.seats.values()) seat.seen = now;
+    if (room.game) room.game.started += now - data.saved;
+    rooms.set(room.code, room);
+  }
+  if (rooms.size) schedule();
+}
