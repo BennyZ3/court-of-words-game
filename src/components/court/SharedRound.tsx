@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Crown, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import { decrees, total } from "@/lib/court/engine";
-import { deal } from "@/lib/court/words";
+import { deal, definitions } from "@/lib/court/words";
 import { Avatar, Btn, Tiles } from "./CourtPreview";
 import { CourtMenu, type Send as SendAction } from "./CourtMenu";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { DiscoverySound } from "./DiscoverySound";
 import { Lexicon } from "./Lexicon";
+import { WordClues } from "./WordClues";
 
 type Game = NonNullable<RoomView["game"]>;
 type Phase<Name extends Game["phase"]> = Extract<Game, { phase: Name }>;
@@ -45,7 +46,22 @@ function Selection({
   const [prediction, setPrediction] = useState("");
   const mine = game.monarch === view.me;
   const word = text.trim().toUpperCase();
-  const { cards } = deal(game.deck, word);
+  const custom = /^[A-Z]{2,30}$/.test(word) && !Object.hasOwn(definitions, word);
+  const found = Object.hasOwn(game.lookups, word) ? game.lookups[word] : undefined;
+  const [choice, setChoice] = useState({ word: "", category: "" });
+  const category = choice.word === word ? choice.category : (found?.category ?? "");
+  const { cards } = deal(game.deck, word, { ...found, category });
+  const wanted = mine && custom && !found;
+  const ask = useRef(send);
+  useEffect(() => {
+    ask.current = send;
+  });
+  useEffect(() => {
+    if (!wanted) return;
+    // Waits for a pause in typing, so half-written words are not looked up.
+    const timer = setInterval(() => void ask.current("lookup", { text: word }), 700);
+    return () => clearInterval(timer);
+  }, [wanted, word]);
   return (
     <div className="selection-wrap">
       <div className="page-heading">
@@ -107,6 +123,13 @@ function Selection({
                 ))}
             </select>
           </label>
+          {custom && (
+            <WordClues
+              found={found}
+              category={category}
+              onCategory={(value) => setChoice({ word, category: value })}
+            />
+          )}
           {word.length > 1 && (
             <>
               <DecreeGuide cards={cards} />
@@ -119,7 +142,7 @@ function Selection({
             </Btn>
             <Btn
               disabled={busy || word.length < 2}
-              onClick={() => void send("lock", { text, prediction })}
+              onClick={() => void send("lock", { text, prediction, ...(custom && { category }) })}
             >
               <Crown size={16} /> Lock the word
             </Btn>
@@ -320,9 +343,9 @@ function Play({
         <div className="stage-middle">
           <Tiles
             prefix={game.prefix}
-            lengthKnown={game.tiles.length > game.prefix.length}
+            lengthKnown={game.lengthKnown}
             secret={game.tiles}
-            finalKnown={!game.tiles.endsWith("_")}
+            finalKnown={game.lengthKnown && !game.tiles.endsWith("_")}
             revealedIndex={[...game.tiles].findIndex(
               (letter, index) => index >= game.prefix.length && letter !== "_",
             )}

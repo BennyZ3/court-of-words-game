@@ -45,7 +45,8 @@ export function Lexicon({ word }: { word: string }) {
         </details>
       )}
       <details>
-        <summary>Word list licence</summary>
+        <summary>Word sources and licence</summary>
+        <p>Clues for typed-in words come from Datamuse, using Wiktionary (CC BY-SA) and WordNet.</p>
         <small>{dictionaryNotice}</small>
       </details>
     </div>

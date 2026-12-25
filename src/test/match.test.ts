@@ -115,7 +115,7 @@ describe("Every mode, shared", () => {
       crowned.push(monarch);
       const index = view.members.findIndex((member) => member.id === monarch);
       run(index, "lock", { text: secrets[turn] });
-      wait(91);
+      wait(121);
       expect(reveal(run(0, "sync")).final).toBe(turn === 3);
       view = run(0, "next");
     }
@@ -133,7 +133,7 @@ describe("Every mode, shared", () => {
     const game = active(run(0, "start"));
     expect(game.monarch).toBe("");
     expect(game.secret).toBeUndefined();
-    wait(91);
+    wait(121);
     const { answer } = reveal(run(0, "sync"));
     expect(collections[4]!.map(({ word }) => word)).toContain(answer);
   });
@@ -237,6 +237,24 @@ describe("Fair play", () => {
 });
 
 describe("Words and saving", () => {
+  it("shows guessers an early random letter in place, but nothing beyond it", () => {
+    for (let tries = 0; tries < 200; tries++) {
+      const { run } = court(4);
+      run(0, "start");
+      const { cards } = active(run(0, "lock", { text: "CANDLE" }));
+      if (!cards.some(({ card }) => card === "random")) continue;
+      run(0, "decree", { text: "random" });
+      const { tiles, lengthKnown, feed } = active(run(1, "sync"));
+      const spot = Number(/^Letter (\d+): /.exec(feed[0]!.text)![1]);
+      expect(lengthKnown).toBe(false);
+      expect(spot).toBeLessThan(6);
+      expect(tiles).toBe(`C${"_".repeat(spot - 2)}${"CANDLE"[spot - 1]}`);
+      run(0, "length");
+      expect(active(run(1, "sync")).tiles).toHaveLength(6);
+      return;
+    }
+    throw Error("Take a Chance was never dealt.");
+  });
   it("offers 200 distinct words whose clues never contain them", () => {
     const all = collections.flat();
     expect(new Set(all.map(({ word }) => word)).size).toBe(200);

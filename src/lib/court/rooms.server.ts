@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
+import { categories, lookUp, type Found } from "./lookup";
 import { offensive } from "./language.server";
 import entries from "an-array-of-english-words/index.json";
 import { dictionary, draw, definitions, deal, levels, shuffle, spoils } from "./words";
@@ -46,7 +47,10 @@ const command = z.object({
     "decree",
     "length",
     "reroll",
+    "lookup",
   ]),
+  /** The Monarch's own choice of category for a typed-in word. Empty means none. */
+  category: z.string().max(40).optional(),
   text: z.string().trim().max(256).default(""),
   prediction: z.string().max(64).default(""),
   player: z.string().max(64).default(""),
@@ -94,6 +98,8 @@ type Game = {
   started: number;
   round: Round | null;
   deck: Card[];
+  /** Clues found this turn for words the Monarch typed in. Private until played. */
+  lookups?: Record<string, Found>;
   /** Royal Rotation: the crowns still to be offered. */
   queue: string[];
   /** Everyone who has played, so people who leave keep their name in the results. */
@@ -144,6 +150,7 @@ function open(room: Room, game: Game, monarch: string, now: number) {
   game.monarch = monarch;
   game.passed = [];
   game.options = offer(room);
+  game.lookups = {};
   game.started = now;
   game.round = null;
   game.deck = shuffle(Object.keys(decrees) as Card[]);
@@ -178,10 +185,18 @@ function passCrown(room: Room, game: Game, now: number) {
         )?.id ?? "");
   game.reign = 1;
   game.started = now;
+  game.lookups = {};
   game.options = offer(room);
   if (!game.monarch) lock(room, game, game.options[0]!, now);
 }
-function lock(room: Room, game: Game, word: string, now: number, prediction = "") {
+function lock(
+  room: Room,
+  game: Game,
+  word: string,
+  now: number,
+  prediction = "",
+  category?: string,
+) {
   const seats = [...room.seats.values()];
   const roster = seats.map(({ id, name, shape, colour, points }) => ({
     id,
@@ -191,13 +206,32 @@ function lock(room: Room, game: Game, word: string, now: number, prediction = ""
     points,
   }));
   for (const seat of seats) game.names[seat.id] = seat.name;
-  const { cards, clues } = deal(game.deck, word);
+  const { cards, clues } = deal(game.deck, word, {
+    ...game.lookups?.[word],
+    ...(category !== undefined && { category: categories.includes(category) ? category : "" }),
+  });
   const first =
     room.mode === "Rival Houses" && seats.filter((seat) => seat.house === 0).map((seat) => seat.id);
   game.round = createRound(word, game.monarch, roster, first, prediction, cards, clues);
   game.round.houseNames = room.houses.map((house) => `House ${house}`);
   room.used.push(word);
   game.started = now;
+}
+/** Words already asked for this turn, so each is looked up once. */
+const searching = new WeakMap<object, Set<string>>();
+/** Starts looking up a typed-in word; the answer arrives with a later sync. */
+function findClues(game: Game, word: string) {
+  const found = (game.lookups ??= {});
+  const busy = searching.get(found) ?? new Set();
+  searching.set(found, busy);
+  if (found[word] || busy.has(word) || busy.size >= 30) return;
+  busy.add(word);
+  // Only dictionary words leave the server, so names and inside jokes stay private.
+  if (!words().valid(word) || offensive(word)) found[word] = {};
+  else
+    void lookUp(word, offensive).then((result) => {
+      found[word] = result;
+    });
 }
 /** Guesses more than one person made in a round, with who made them. */
 function sharedGuesses(round: Round) {
@@ -304,13 +338,15 @@ function gameView(room: Room, seat: Seat, now: number) {
       seconds: Math.max(0, Math.ceil(selectionSeconds - (now - game.started) / 1000)),
       options: mine ? game.options : [],
       deck: mine ? game.deck : [],
+      lookups: mine ? (game.lookups ?? {}) : {},
     };
   if (round.done)
     return {
       ...shared,
       phase: "reveal" as const,
       answer: round.secret,
-      definition: definitions[round.secret] ?? "Custom word",
+      definition:
+        definitions[round.secret] ?? game.lookups?.[round.secret]?.definition ?? "Custom word",
       first: round.first,
       solvedAt: round.first ? Math.floor(round.awards[round.first]!.solvedAt!) : 0,
       prophecy: round.prophecy,
@@ -332,12 +368,17 @@ function gameView(room: Room, seat: Seat, now: number) {
     // In Rival Houses the feed names the winning house, never the person.
     first: round.first ? (round.teams ? "house" : round.first) : "",
     prefix: board.prefix,
-    tiles: Array.from(board.lengthKnown ? round.secret : board.prefix, (letter, index) =>
-      index < board.prefix.length ||
-      index === round.randomIndex ||
-      (round.last && index === round.secret.length - 1)
-        ? letter
-        : "_",
+    tiles: Array.from(
+      // Before the length is known, nothing past the furthest revealed letter may leave the server.
+      board.lengthKnown
+        ? round.secret
+        : round.secret.slice(0, Math.max(board.prefix.length, round.randomIndex + 1)),
+      (letter, index) =>
+        index < board.prefix.length ||
+        index === round.randomIndex ||
+        (round.last && index === round.secret.length - 1)
+          ? letter
+          : "_",
     ).join(""),
     secret: mine ? round.secret : undefined,
     watching,
@@ -562,8 +603,9 @@ function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now:
         (request.prediction === seat.id || !seatOf(room, request.prediction))
       )
         throw Error("Choose another player.");
-      lock(room, game, word, now, request.prediction);
-    } else if (action === "reroll") game.options = offer(room);
+      lock(room, game, word, now, request.prediction, request.category);
+    } else if (action === "lookup") findClues(game, text.toUpperCase().slice(0, 30));
+    else if (action === "reroll") game.options = offer(room);
     else if (action === "pass") passCrown(room, game, now);
     else throw Error("Choose a word or pass.");
     return;

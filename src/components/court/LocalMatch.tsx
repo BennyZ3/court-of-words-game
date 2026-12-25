@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import entries from "an-array-of-english-words/index.json";
 import { players, type Player } from "@/lib/court/sample";
+import { lookUp, type Found } from "@/lib/court/lookup";
 import { advance, deal, definitions, dictionary, draw, shuffle, spoils } from "@/lib/court/words";
 import {
   createRound,
@@ -28,6 +29,7 @@ import {
 import { Avatar, Btn, Tiles } from "./CourtPreview";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { Lexicon } from "./Lexicon";
+import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
 
 const words = dictionary(entries);
@@ -97,14 +99,31 @@ export default function LocalMatch({ settings, you, leave }: Props) {
     monarch = order[(order.indexOf(monarch) + 1) % order.length]!;
   const used = history.map((item) => item.secret);
   const secret = custom.trim().toUpperCase() || options[chosen]!;
-  const { cards } = deal(deck, secret);
+  const [lookups, setLookups] = useState<Record<string, Found>>({});
+  const [choice, setChoice] = useState({ word: "", category: "" });
+  const known = Object.hasOwn(definitions, secret);
+  const lookup = Object.hasOwn(lookups, secret) ? lookups[secret] : undefined;
+  const typed = !known && /^[A-Z]{2,30}$/.test(secret);
+  const category = choice.word === secret ? choice.category : (lookup?.category ?? "");
+  const found = { ...lookup, category };
+  // Only dictionary words are looked up, so names and inside jokes stay on this device.
+  const wanted = !round && !finished && typed && !lookup;
+  useEffect(() => {
+    if (!wanted) return;
+    const timer = setTimeout(() => {
+      const search = words.valid(secret) ? lookUp(secret) : Promise.resolve({});
+      void search.then((result) => setLookups((all) => ({ ...all, [secret]: result })));
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [wanted, secret]);
+  const { cards } = deal(deck, secret, found);
   const suggestion = words.suggest(secret);
   const allowed =
     /^[A-Z]{2,}$/.test(secret) &&
     !used.includes(secret) &&
     (settings.bypass || words.valid(secret));
   function begin(answer: string, host: string) {
-    const hand = deal(deck, answer);
+    const hand = deal(deck, answer, answer === secret ? found : {});
     const prediction =
       host === "you" ? prophecy : host ? shuffle(order.filter((id) => id !== host))[0]! : "";
     started.current = performance.now();
@@ -224,6 +243,13 @@ export default function LocalMatch({ settings, you, leave }: Props) {
                 ? "Already played."
                 : "Choose a recognised word with at least two letters."}
             </p>
+          )}
+          {typed && allowed && (
+            <WordClues
+              found={lookup}
+              category={category}
+              onCategory={(value) => setChoice({ word: secret, category: value })}
+            />
           )}
           <label className="selection-prophecy">
             Prophecy · +15 if correct
@@ -685,7 +711,13 @@ function Results({
       <div className="page-heading">
         <span className="eyebrow">{reveal ? "Round reveal" : "Coronation"}</span>
         <h1>{reveal ? last.secret : winners}</h1>
-        <p>{reveal ? (definitions[last.secret] ?? "Custom word") : "Final standings"}</p>
+        <p>
+          {reveal
+            ? (definitions[last.secret] ??
+              last.clues.definition?.replace("Definition: ", "") ??
+              "Custom word")
+            : "Final standings"}
+        </p>
       </div>
       <section className="panel local-results">
         {reveal && (

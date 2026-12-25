@@ -64,6 +64,23 @@ describe("Local matches", () => {
     guess(round, "leo", "MEADOW", valid);
     expect(round.awards["leo"]?.letters).toBe(50);
   });
+  it("plays a random letter before the length is known without giving the length away", () => {
+    const random = vi.spyOn(Math, "random");
+    for (const roll of [0, 0.5, 0.999]) {
+      random.mockReturnValue(roll);
+      const round = createRound("CANDLE", "you", players, false, "", ["random"]);
+      playCard(round, "random");
+      expect(round.randomIndex).toBeGreaterThan(0);
+      expect(round.randomIndex).toBeLessThan(5);
+      expect(round.boards[0]!.lengthKnown).toBe(false);
+    }
+    const known = createRound("CANDLE", "you", players, false, "", ["random"]);
+    tick(known, 45);
+    playCard(known, "random");
+    expect(known.randomIndex).toBe(5);
+    random.mockRestore();
+    expect(canPlay(createRound("OX", "you", players, false, "", ["random"]), "random")).toBe(false);
+  });
   it("carries the selected prophecy into play and pays only at reveal", () => {
     const round = createRound("CANDLE", "you", players, false, "ava");
     expect(round.prophecy).toBe("ava");
@@ -88,9 +105,18 @@ describe("Local matches", () => {
     }
     expect(round.awards["you"]?.letters).toBe(15);
   });
+  it("runs for two minutes, showing the last letter ten seconds before the end", () => {
+    const round = createRound("CANDLE", "mia", players);
+    tick(round, 109);
+    expect([round.last, round.done]).toEqual([false, false]);
+    tick(round, 110);
+    expect([round.last, round.done]).toEqual([true, false]);
+    tick(round, 120);
+    expect(round.done).toBe(true);
+  });
   it("withholds the last letter of a two-letter secret and blocks invalid input", () => {
     const round = createRound("OX", "mia", players);
-    tick(round, 80);
+    tick(round, 110);
     expect(round.last).toBe(false);
     expect(guess(round, "mia", "OX", valid)).toBeTruthy();
     expect(guess(round, "you", "OZQ", () => false)).toBeTruthy();
@@ -149,7 +175,7 @@ describe("Local matches", () => {
     expect(round.boards[0]?.prefix).toBe("CAND");
     expect(JSON.stringify(round.feed)).not.toContain("CANDLE");
     tick(round, 60);
-    tick(round, 90);
+    tick(round, 120);
     expect(["ava", "you", "leo", "mia"].map((id) => total(round.awards[id]!))).toEqual([
       130, 80, 80, 65,
     ]);
@@ -158,12 +184,12 @@ describe("Local matches", () => {
     const round = createRound("CANDLE", "", players, ["ava", "leo"]);
     guess(round, "you", "CANDY", valid);
     expect(round.boards[1]?.prefix).toBe("C");
-    tick(round, 83);
+    tick(round, 113);
     guess(round, "jay", "CANDLE", valid);
-    expect(round.deadline).toBe(90);
+    expect(round.deadline).toBe(120);
     guess(round, "mia", "CANDLE", valid);
     expect(round.awards["mia"]?.completion).toBe(0);
-    tick(round, 90);
+    tick(round, 120);
     expect(guess(round, "ava", "CANDLE", valid)).toBeTruthy();
   });
   it("routes reassigned players to their chosen house regardless of score order", () => {

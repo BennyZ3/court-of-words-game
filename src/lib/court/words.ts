@@ -1,11 +1,12 @@
 import { guess, side, tick, canPlay, playCard, type Round, type Card } from "./engine";
+import type { Found } from "./lookup";
 import { collections, levels } from "./word-list";
 export { levels };
 const every = collections.flat();
 export const definitions: Record<string, string> = Object.fromEntries(
   every.map(({ word, definition }) => [word, definition]),
 );
-const categories: Record<string, string> = Object.fromEntries(
+const curatedCategories: Record<string, string> = Object.fromEntries(
   every.map(({ word, category }) => [word, category]),
 );
 const lookalikes: Record<string, string> = {
@@ -52,10 +53,11 @@ export function spoils(text: string, secret: string, fuzzy: boolean) {
     .split(/[^A-Z]+/)
     .some((word) => word && (word === reversed || distance(word, secret) <= allowed));
 }
-export function deal(deck: Card[], secret: string) {
+/** Chooses the Decrees a word can support. `found` supplies clues for words outside the collection. */
+export function deal(deck: Card[], secret: string, found: Found = {}) {
   const clues: Partial<Record<"category" | "definition", string>> = {};
-  const category = categories[secret],
-    definition = definitions[secret];
+  const category = curatedCategories[secret] ?? found.category,
+    definition = definitions[secret] ?? found.definition;
   if (category && !category.toUpperCase().includes(secret))
     clues.category = `Category: ${category}`;
   if (definition && !definition.toUpperCase().includes(secret))

@@ -105,8 +105,8 @@ export function DecreeGuide({ cards }: { cards: Card[] }) {
           );
         })}
         <p>
-          The free length clue rules out Decrees that reveal length. It unlocks letter-position
-          clues when their other conditions are met.
+          The free length clue rules out Decrees that reveal length. It unlocks The Last Word when
+          its other conditions are met.
         </p>
         <Btn onClick={() => dialog.current?.close()}>Close guide</Btn>
       </dialog>

@@ -32,7 +32,8 @@ export const decrees = {
   },
   random: {
     name: "Take a Chance",
-    effect: "Once length is known, uncover one random hidden letter. Leave at least one unknown.",
+    effect:
+      "Uncover one random hidden letter and its position. Never the last letter while length is hidden.",
     seconds: 15,
     reward: 25,
     rate: 2,
@@ -143,7 +144,7 @@ export function createRound(
     roster,
     boards: [board(), board()],
     elapsed: 0,
-    deadline: 90,
+    deadline: guessingSeconds,
     first: "",
     done: false,
     last: false,
@@ -177,6 +178,8 @@ function hiddenPositions(round: Round, prefix = round.boards[0]!.prefix.length) 
   );
 }
 export const selectionSeconds = 30;
+/** The longest a round of guessing can last. */
+export const guessingSeconds = 120;
 export function side(round: Round, id: string) {
   return round.teams && id !== "you" && !round.teammates.includes(id) ? 1 : 0;
 }
@@ -197,7 +200,11 @@ export function tick(round: Round, time: number) {
       round.quarters += (now - round.elapsed) * round.rate;
       monarch.survival = Math.floor(round.quarters / 4);
       if (round.active && now >= round.active.end) {
-        if (round.active.end >= 80 && round.secret.length > 2 && hiddenPositions(round).length > 1)
+        if (
+          round.active.end >= round.deadline - 10 &&
+          round.secret.length > 2 &&
+          hiddenPositions(round).length > 1
+        )
           round.last = true;
         const decree = decrees[round.active.card];
         monarch.bonus += decree.reward;
@@ -206,7 +213,7 @@ export function tick(round: Round, time: number) {
       }
     }
     if (now >= 45) for (const board of round.boards) board.lengthKnown = true;
-    if (now >= 80 && round.secret.length > 2 && hiddenPositions(round).length > 1)
+    if (now >= round.deadline - 10 && round.secret.length > 2 && hiddenPositions(round).length > 1)
       round.last = true;
   }
   round.elapsed = now;
@@ -229,13 +236,13 @@ export function canPlay(round: Round, card: Card): boolean {
     !round.cards.includes(card) ||
     round.used.includes(card) ||
     round.used.length >= 2 ||
-    round.elapsed + decrees[card].seconds > 90
+    round.elapsed + decrees[card].seconds > round.deadline
   )
     return false;
   if (!remaining) return false;
   if (card === "category" || card === "definition") return !!round.clues[card];
   if (card === "early") return round.elapsed < 10 && !board.lengthKnown;
-  if (card === "random") return board.lengthKnown && remaining > 1;
+  if (card === "random") return remaining > 1;
   if (card === "length") return !board.lengthKnown;
   if (card === "both") return !board.lengthKnown && !round.vowels;
   if (card === "vowels") return !round.vowels;
@@ -254,7 +261,10 @@ export function playCard(round: Round, card: Card) {
   if (card === "length" || card === "both" || card === "early") board.lengthKnown = true;
   if (card === "category" || card === "definition") announce(round, round.clues[card]!);
   if (card === "random") {
-    const positions = hiddenPositions(round);
+    // The last letter would give away a length nobody knows yet.
+    const positions = hiddenPositions(round).filter(
+      (index) => board.lengthKnown || index < round.secret.length - 1,
+    );
     round.randomIndex = positions[Math.floor(Math.random() * positions.length)]!;
     announce(round, `Letter ${round.randomIndex + 1}: ${round.secret[round.randomIndex]}`);
   }
@@ -318,7 +328,7 @@ export function guess(
       round.frozenScores = standings(round);
       round.first = id;
       round.active = null;
-      round.deadline = Math.min(90, round.elapsed + 10);
+      round.deadline = Math.min(round.deadline, round.elapsed + 10);
       for (const current of round.boards) current.frozen = true;
       award.discovered += discoveries.length;
       award.letters += points;

@@ -121,6 +121,11 @@
   .letter-tile {
     flex-shrink: 0;
   }
+  .tiles-more {
+    align-self: center;
+    font-size: 28px;
+    font-weight: 700;
+  }
   .stage-top,
   .standings-mobile,
   .local-crown,

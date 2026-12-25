@@ -75,6 +75,13 @@ npm run start:host
 This builds one ordinary Node server with shared courts included. Set `PORT` (default 3000) and
 `COURT_DATA` (where to save courts) as needed. Several copies cannot share courts.
 
+## Clues for typed-in words
+
+When a Monarch types their own word, the game looks up a definition in
+[Datamuse](https://www.datamuse.com/api/) (free, no key, 100,000 requests a day) and suggests a
+category, which the Monarch can change. Only the word is sent, and only if it is in the dictionary.
+If nothing suitable is found, those Decrees are left out. See `src/lib/court/lookup.ts`.
+
 ## Play anywhere, on Cloudflare
 
 Live at <https://court-of-words.bennyz3.workers.dev>. To publish changes:

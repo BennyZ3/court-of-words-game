@@ -109,12 +109,19 @@ export function Tiles({
 }) {
   const visible = (index: number) =>
     index < prefix.length || index === revealedIndex || (finalKnown && index === secret.length - 1);
+  // A letter found further along shows its gap, but not how much of the word follows it.
+  const open = !lengthKnown && revealedIndex >= prefix.length;
+  const shown = Array.from(
+    lengthKnown ? secret : open ? secret.slice(0, revealedIndex + 1) : prefix,
+  );
+  const spoken = shown.map((letter, index) => (visible(index) ? letter : "blank")).join(", ");
   return (
     <div
       className="tiles"
-      aria-label={`Discovered letters: ${prefix}${lengthKnown ? `, ${secret.length} letters` : ""}`}
+      role="img"
+      aria-label={`Discovered letters: ${spoken}. ${lengthKnown ? `${secret.length} letters` : "Length hidden"}`}
     >
-      {Array.from(lengthKnown ? secret : prefix).map((letter, i) => (
+      {shown.map((letter, i) => (
         <span
           key={i}
           className={`letter-tile ${i === prefix.length - 1 ? "newest" : ""} ${visible(i) ? "" : "unknown"}`}
@@ -123,6 +130,7 @@ export function Tiles({
           {!visible(i) && <i />}
         </span>
       ))}
+      {open && <span className="tiles-more">…</span>}
     </div>
   );
 }
