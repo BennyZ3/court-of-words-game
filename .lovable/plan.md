@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core first/advanced roadmap retained. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/mobile first. British English/4–10 browser guests/no install-registration.
+Core first/advanced roadmap retained. Brief overrides demo/screenshots define identity. No code/services yet. Current approval: documentation-only 1A and interactive frontend 1B. Timing/privacy/mobile first. British English/4–10 browser guests/no install-registration.
 
 ## Four strangers finish Royal Rotation
 
@@ -40,7 +40,7 @@ reveal -> next role / Coronation -> rematch
 
 Private answer/selection/prediction/post-solve stores; room/role/house checks on all reads/writes/subscriptions. Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates command/writes ledger-events. Ties sequence, retries original result, client timestamps ignored.
 
-Private realtime invalidations/scoped versioned snapshots/server time; missed events/reconnect resync. Rivals counts only, presence advisory. Database deadlines/shared scheduler-command catch-up; no host timer. Earnings use intervals; pending winning points private until settlement.
+Investigate sanitised incremental private events with sequence/version, duplicate rejection and permission-scoped reducers to avoid per-event snapshot fetches. Full snapshots for join/reconnect/recovery or sequence gaps; no secret payloads. Compare costs/security against invalidation-refetch, not proven savings. Rivals counts only, presence advisory. Database deadlines/shared scheduler-command catch-up; no host timer. Earnings use intervals; pending winning points private until settlement.
 
 Seats/scores entire match; one writer/stale-command rejection/30s host transfer. Locked round survives disconnect; lost credentials cannot promise cross-device recovery. Future grace evidence: max2/s/server time/prefix version/4s/5 per independent letter once-player-letter, fresh full rate/no evidence no grace; never broadcast/log, discard after use/expiry, verify backups. No initial collection.
 
@@ -53,7 +53,18 @@ Close browsers: verify selection/hints/countdown/reveal/returning guest. Test de
 ## Phased roadmap
 
 - 1A Feasibility: dictionary/privacy/guest/atomic timer/idle architecture; representative timing/concurrency/recovery/security tests after separately approved Cloud. Document investigation first.
-- 1B Interactive sample-data visuals: lobby/selection/Monarch/game/chat/standings/reconnect/results/house preview, clearly isolated preview, not multiplayer. STOP for visual approval.
+- 1B Interactive frontend with replaceable sample data and reusable screens:
+  - Welcome: create/join, player name/avatar, dark/light choice; no marketing splash.
+  - Lobby: code/local QR/invite link, readiness, host settings/modes, connections.
+  - Selection: three cards/reroll/custom spelling example/private Prophecy/Abdication/countdown.
+  - Player gameplay: interactive guesses/chat, progressive tiles/automatic clues/animated standings/mobile collapse.
+  - Monarch: private answer/survival points/voluntary length/prediction/live guesses.
+  - Final countdown: answer hidden, frozen public scores/letters, private guesses/urgency.
+  - Reveal: answer/sample definition, solvers/discovery-completion/Monarch/Prophecy/shared guesses.
+  - Coronation: podium/standings/honours/personal stats/shared guesses/rematch/lobby.
+  - Houses: selection/colours/crests/private feed/independent progress/shared clock.
+  - Joining/reconnecting/disconnected/expired states.
+  Separate development-only navigator accesses every screen/role/state, never production controls. Samples simulated, not live multiplayer; no security/timing claims. Check desktop/tablet/mobile/320px/reduced keyboard height, contrast/focus/reduced motion. Keep screenshot identity, royal typography/tactile tiles/geometric faces; no SaaS dashboard/excessive gradients/decorative panels. Work in manageable increments; STOP for visual approval.
 - 1C Lobby/guest/multiplayer: QR/roles/readiness/recovery/private realtime/atomic scheduler; distinct-session tests.
 - 2 Complete core Rotation: four/ten guests, rotations/no-solver/races/host loss/frozen scores/spoilers/mobile/shared guesses.
 - 3 Full Rotation: hints/rates (+0.25/s each, final +0.50, cap2), all core Decrees draw3/choose≤2/one active, impossible replacements/duplicate-info protection/public progress; advanced predictions/grace. Verified metadata only; test privacy/freezes/stacking.
@@ -89,6 +100,6 @@ Confirmed: host may be Monarch; all-pass Oracle; expiry random suggested word; 3
 
 Blockers: guest/privacy proof, 1s scheduler/idle restart, dictionary rights, measured costs/capacity. Live Cloud tests need permission. Later input: region/budget/Cloud; scaling (discovery×smaller-house-size/own-size, completion unscaled); phrases/stacking/votes.
 
-Confirm plan only; WAIT for next implementation prompt. Visual approval gates 1C/2; Cloud/infrastructure/spending/publishing separately approved.
+Current request authorises documentation-only 1A and frontend 1B; no Cloud/resources/purchases/infrastructure/publishing. Live-infrastructure feasibility remains pending separate approval. STOP after prototype for visual approval; no 1C/2. Present this scoped update for build-mode approval before editing app files.
 
 Sources: uploads/docs/cost quotes 25 Dec 2026. Not bills.
