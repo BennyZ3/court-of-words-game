@@ -1,0 +1,340 @@
+import { submitSample, type Player, type SampleRound } from "./sample";
+
+export const modes = [
+  "Royal Rotation",
+  "Seize the Crown",
+  "The Royal Oracle",
+  "Rival Houses",
+] as const;
+export const houses = ["Jade", "Ruby", "Sapphire", "Amber", "Amethyst"];
+export const maxPointsPerSecond = 3;
+export const decrees = {
+  category: {
+    name: "In Plain Sight",
+    effect: "Reveal the word's category.",
+    seconds: 20,
+    reward: 25,
+    rate: 2,
+  },
+  early: {
+    name: "Early Bird",
+    effect: "Reveal the length in the first 10 seconds, then survive 20 seconds.",
+    seconds: 20,
+    reward: 25,
+    rate: 2,
+  },
+  definition: {
+    name: "Open Book",
+    effect: "Share the word's definition without showing its spelling.",
+    seconds: 10,
+    reward: 40,
+    rate: 2,
+  },
+  random: {
+    name: "Take a Chance",
+    effect: "Once length is known, uncover one random hidden letter. Leave at least one unknown.",
+    seconds: 15,
+    reward: 25,
+    rate: 2,
+  },
+  length: {
+    name: "Size Matters",
+    effect: "Show the word length before the automatic reveal.",
+    seconds: 15,
+    reward: 15,
+    rate: 2,
+  },
+  vowels: {
+    name: "Vowel Play",
+    effect: "Show the number of vowels (A, E, I, O, U), including repeats.",
+    seconds: 15,
+    reward: 20,
+    rate: 2,
+  },
+  last: {
+    name: "The Last Word",
+    effect:
+      "Show the final letter once the length is known. At least two letters must still be hidden.",
+    seconds: 10,
+    reward: 25,
+    rate: 4,
+  },
+  next: {
+    name: "Helping Hand",
+    effect: "Reveal the next letter of the starting sequence.",
+    seconds: 10,
+    reward: 15,
+    rate: 2,
+  },
+  double: {
+    name: "Double Dare",
+    effect: "Reveal the next two letters of the starting sequence.",
+    seconds: 10,
+    reward: 35,
+    rate: 2,
+  },
+  both: {
+    name: "Full Disclosure",
+    effect: "Show both word length and vowel count while both are hidden.",
+    seconds: 15,
+    reward: 30,
+    rate: 4,
+  },
+};
+export type Card = keyof typeof decrees;
+export type Settings = {
+  mode: string;
+  rotations: number;
+  bypass: boolean;
+  house: string;
+  teammates: string[];
+  level: number;
+};
+export type Entry = {
+  id: string;
+  text: string;
+  kind: "chat" | "guess" | "system";
+  points: number;
+  side: number;
+};
+type Award = {
+  letters: number;
+  completion: number;
+  survival: number;
+  bonus: number;
+  solvedAt: number | null;
+  guesses: number;
+  discovered: number;
+};
+const emptyAward = (): Award => ({
+  letters: 0,
+  completion: 0,
+  survival: 0,
+  bonus: 0,
+  solvedAt: null,
+  guesses: 0,
+  discovered: 0,
+});
+export function createRound(
+  secret: string,
+  monarch: string,
+  roster: Player[],
+  teammates: string[] | false = false,
+  prophecy = "",
+  cards: Card[] = [],
+  clues: Partial<Record<"category" | "definition", string>> = {},
+) {
+  const board = (): SampleRound => ({
+    secret,
+    prefix: secret[0]!,
+    lengthKnown: false,
+    frozen: false,
+    pendingPoints: 0,
+  });
+  return {
+    secret,
+    monarch,
+    teams: teammates !== false,
+    teammates: teammates || [],
+    prophecy,
+    cards,
+    clues,
+    randomIndex: -1,
+    roster,
+    boards: [board(), board()],
+    elapsed: 0,
+    deadline: 90,
+    first: "",
+    done: false,
+    last: false,
+    vowels: false,
+    frozenScores: null as Player[] | null,
+    awards: Object.fromEntries(roster.map((player) => [player.id, emptyAward()])),
+    cooldown: {} as Record<string, number>,
+    feed: [] as Entry[],
+    discoveries: [] as { prefix: string; time: number; credited: boolean }[],
+    quarters: 0,
+    rate: 4,
+    active: null as { card: Card; end: number } | null,
+    used: [] as Card[],
+  };
+}
+export type Round = ReturnType<typeof createRound>;
+function hiddenPositions(round: Round, prefix = round.boards[0]!.prefix.length) {
+  return Array.from(
+    { length: round.secret.length - prefix },
+    (_, offset) => prefix + offset,
+  ).filter(
+    (index) => index !== round.randomIndex && !(round.last && index === round.secret.length - 1),
+  );
+}
+export const selectionSeconds = 30;
+export function side(round: Round, id: string) {
+  return round.teams && id !== "you" && !round.teammates.includes(id) ? 1 : 0;
+}
+export function total(award: Award) {
+  return award.letters + award.completion + award.survival + award.bonus;
+}
+export function standings(round: Round) {
+  return round.roster
+    .map((player) => ({ ...player, points: player.points + total(round.awards[player.id]!) }))
+    .sort((left, right) => right.points - left.points);
+}
+export function tick(round: Round, time: number) {
+  if (round.done) return;
+  const now = Math.min(round.deadline, Math.max(round.elapsed, time));
+  const monarch = round.awards[round.monarch];
+  if (!round.first) {
+    if (monarch) {
+      round.quarters += (now - round.elapsed) * round.rate;
+      monarch.survival = Math.floor(round.quarters / 4);
+      if (round.active && now >= round.active.end) {
+        if (round.active.end >= 80 && round.secret.length > 2 && hiddenPositions(round).length > 1)
+          round.last = true;
+        const decree = decrees[round.active.card];
+        monarch.bonus += decree.reward;
+        announce(round, `${decree.name} fulfilled! +${decree.reward}`);
+        round.active = null;
+      }
+    }
+    if (now >= 45) for (const board of round.boards) board.lengthKnown = true;
+    if (now >= 80 && round.secret.length > 2 && hiddenPositions(round).length > 1)
+      round.last = true;
+  }
+  round.elapsed = now;
+  if (now >= round.deadline) {
+    round.done = true;
+    if (monarch && round.first && round.prophecy === round.first) monarch.bonus += 15;
+  }
+}
+function announce(round: Round, text: string) {
+  round.feed.push({ id: "", text, kind: "system", points: 0, side: -1 });
+}
+export function canPlay(round: Round, card: Card): boolean {
+  const board = round.boards[0]!;
+  const remaining = hiddenPositions(round).length;
+  if (
+    round.first ||
+    round.done ||
+    round.active ||
+    !round.monarch ||
+    !round.cards.includes(card) ||
+    round.used.includes(card) ||
+    round.used.length >= 2 ||
+    round.elapsed + decrees[card].seconds > 90
+  )
+    return false;
+  if (!remaining) return false;
+  if (card === "category" || card === "definition") return !!round.clues[card];
+  if (card === "early") return round.elapsed < 10 && !board.lengthKnown;
+  if (card === "random") return board.lengthKnown && remaining > 1;
+  if (card === "length") return !board.lengthKnown;
+  if (card === "both") return !board.lengthKnown && !round.vowels;
+  if (card === "vowels") return !round.vowels;
+  if (card === "last")
+    return (
+      !round.last &&
+      round.randomIndex !== round.secret.length - 1 &&
+      board.lengthKnown &&
+      remaining > 1
+    );
+  return remaining > (card === "double" ? 2 : 1);
+}
+export function playCard(round: Round, card: Card) {
+  if (!canPlay(round, card)) return;
+  const board = round.boards[0]!;
+  if (card === "length" || card === "both" || card === "early") board.lengthKnown = true;
+  if (card === "category" || card === "definition") announce(round, round.clues[card]!);
+  if (card === "random") {
+    const positions = hiddenPositions(round);
+    round.randomIndex = positions[Math.floor(Math.random() * positions.length)]!;
+    announce(round, `Letter ${round.randomIndex + 1}: ${round.secret[round.randomIndex]}`);
+  }
+  if (card === "vowels" || card === "both") round.vowels = true;
+  if (card === "last") round.last = true;
+  if (card === "next" || card === "double")
+    board.prefix = round.secret.slice(0, hiddenPositions(round)[card === "next" ? 0 : 1]! + 1);
+  const decree = decrees[card];
+  round.rate = Math.min(maxPointsPerSecond * 4, round.rate + decree.rate);
+  round.active = { card, end: round.elapsed + decree.seconds };
+  round.used.push(card);
+  announce(round, `Royal Decree: ${decree.name} · ${decree.seconds}s for +${decree.reward}`);
+}
+export type DraftEvidence = { text: string; time: number };
+export function guess(
+  round: Round,
+  id: string,
+  raw: string,
+  valid: (word: string) => boolean,
+  draft?: DraftEvidence,
+) {
+  const award = round.awards[id];
+  if (!award || round.done || award.solvedAt !== null || id === round.monarch) return "Chat only.";
+  if ((round.cooldown[id] ?? 0) > round.elapsed) return "Wait one second between guesses.";
+  const team = side(round, id),
+    board = round.boards[team]!;
+  const text = raw.trim().toUpperCase();
+  const result = submitSample(board, text);
+  if (result.error) return result.error;
+  if (!result.solved && !valid(text)) return "Word not recognised.";
+  round.cooldown[id] = round.elapsed + 1;
+  award.guesses++;
+  const eligible =
+    id === "you" && draft && !round.first
+      ? round.discoveries.filter(
+          (item) =>
+            !item.credited &&
+            item.time > draft.time &&
+            round.elapsed - item.time <= 4 &&
+            draft.text.startsWith(item.prefix) &&
+            text.startsWith(item.prefix),
+        )
+      : [];
+  for (const item of eligible) item.credited = true;
+  const grace = eligible.length * 5;
+  const endIndex = result.solved ? text.length : result.round.prefix.length;
+  const discoveries = hiddenPositions(round, board.prefix.length).filter(
+    (index) => index < endIndex,
+  );
+  const points = discoveries.length * 10 + (discoveries.length >= 3 ? 10 : 0) + grace;
+  if (result.solved) {
+    const already =
+      round.teams &&
+      round.roster.some(
+        (player) => side(round, player.id) === team && round.awards[player.id]!.solvedAt !== null,
+      );
+    award.solvedAt = round.elapsed;
+    if (!round.first) {
+      round.frozenScores = standings(round);
+      round.first = id;
+      round.active = null;
+      round.deadline = Math.min(90, round.elapsed + 10);
+      for (const current of round.boards) current.frozen = true;
+      award.discovered += discoveries.length;
+      award.letters += points;
+      award.completion = 100;
+      const solver = round.teams
+        ? team
+          ? "Rival house"
+          : "Your house"
+        : round.roster.find((player) => player.id === id)!.name;
+      announce(round, `${solver} solved first! Further guesses are private.`);
+    } else if (!already) {
+      const delay = round.elapsed - round.awards[round.first]!.solvedAt!;
+      award.completion = delay <= 3 ? 80 : delay <= 6 ? 60 : 40;
+    }
+  } else if (!round.first) {
+    award.discovered += discoveries.length;
+    award.letters += points;
+    if (team === 0 && id !== "you")
+      for (const index of discoveries)
+        round.discoveries.push({
+          prefix: text.slice(0, index + 1),
+          time: round.elapsed,
+          credited: false,
+        });
+    round.boards[team] = result.round;
+    round.feed.push({ id, text, kind: "guess", side: team, points });
+  }
+  return "";
+}

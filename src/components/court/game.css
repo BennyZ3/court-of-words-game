@@ -1,0 +1,522 @@
+.team-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 6px;
+  min-width: 0;
+}
+.team-picker legend {
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+.team-picker button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  min-height: 44px;
+  border: 1px solid var(--court-line);
+  border-radius: 6px;
+  font-weight: 600;
+}
+.team-picker button[aria-pressed="true"] {
+  background: #095844;
+  color: white;
+}
+.team-picker button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.team-picker button:last-child {
+  justify-content: center;
+}
+.house-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border-left: 4px solid var(--house, #38bf91);
+  background: var(--court-deep);
+}
+.house-heading span {
+  font-size: 11px;
+  font-weight: 500;
+}
+.house-heading[data-house="Ruby"] {
+  --house: #f3717e;
+}
+.house-heading[data-house="Amber"] {
+  --house: #f1af39;
+}
+.house-heading[data-house="Sapphire"] {
+  --house: #548ff0;
+}
+.house-heading[data-house="Amethyst"] {
+  --house: #bb93ee;
+}
+.rank-list .house-heading ~ .rank-row {
+  padding-block: 6px;
+  min-height: 42px;
+}
+.standings.expanded .standings-mobile {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--court-deep);
+}
+.court-app:has(.game-stage) {
+  height: min(100dvh, var(--play-height, 100dvh));
+  min-height: 0;
+  padding-bottom: 10px;
+  .court-shell,
+  main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .app-header {
+    height: 60px;
+    flex: none;
+  }
+  .app-footer,
+  .game-context {
+    display: none;
+  }
+  .game-stage {
+    flex: none;
+  }
+  .stage-top,
+  .clue-bar {
+    padding-block: 8px;
+  }
+  .stage-top:has(.discovery-sound) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto auto;
+  }
+  .stage-middle {
+    padding-block: 0;
+  }
+  .stage-eyebrow,
+  .stage-bottom-copy {
+    display: none;
+  }
+  .tiles {
+    margin: 8px 0 14px;
+    flex-wrap: wrap;
+    max-height: 20dvh;
+    overflow: auto;
+    padding-bottom: 6px;
+  }
+  .tiles:has(:nth-child(9)) .letter-tile {
+    width: 27px;
+    height: 34px;
+    font-size: 18px;
+  }
+  .letter-tile {
+    flex-shrink: 0;
+  }
+  .stage-top,
+  .standings-mobile,
+  .local-crown,
+  .chat-text,
+  .guess-word,
+  .feed-name,
+  .rank-row strong {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .monarch-label,
+  .standings-mobile span,
+  .standings-mobile strong,
+  .rank-row strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .feed-name {
+    max-width: 28%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .clue-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .clue-bar progress {
+    width: 50px;
+    accent-color: #006e57;
+  }
+  .local-crown {
+    padding: 8px 12px;
+    margin-top: 8px;
+    font-size: 12px;
+    flex: none;
+    max-height: min(210px, 32dvh);
+    overflow: auto;
+  }
+  .decree-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .decree-toolbar > strong {
+    margin-right: auto;
+  }
+  .decree-toolbar > button {
+    font-size: 12px;
+    padding: 5px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 420px) {
+    .local-crown {
+      padding: 5px 7px;
+    }
+    .decree-toolbar {
+      gap: 5px;
+    }
+    .decree-toolbar .decree-help {
+      font-size: 0;
+      gap: 0;
+      padding: 4px;
+    }
+    .decree-toolbar .decree-help svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+  .game-columns {
+    flex: 1;
+    min-height: 0;
+    margin-top: 12px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .game-columns aside {
+    overflow: auto;
+    min-height: 0;
+  }
+  .feed-panel {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .feed-messages {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+  .composer-area,
+  .feed-heading {
+    flex: none;
+    position: static;
+  }
+  .composer input {
+    font-size: 16px;
+  }
+  .guess-entry {
+    text-transform: uppercase;
+  }
+  .discovery-sound {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    min-height: 32px;
+    color: inherit;
+  }
+  .composer-input .reset-draft {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--court-ink);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .simulation-controls {
+    margin: 6px 0 0;
+    flex: none;
+    max-height: 25%;
+    overflow: auto;
+  }
+  .preview-dock {
+    bottom: 4px;
+    left: auto;
+    right: 8px;
+    transform: none;
+  }
+  .preview-toggle {
+    padding: 6px;
+  }
+  .preview-toggle span {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    .game-columns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .game-columns aside {
+      flex: none;
+      max-height: 42%;
+    }
+    .feed-panel {
+      flex: 1;
+    }
+  }
+  @media (max-height: 600px) {
+    .app-header,
+    .feed-heading,
+    .composer-help,
+    .simulation-controls,
+    .house-selector,
+    .private-feed-label,
+    .game-columns aside,
+    .preview-dock {
+      display: none;
+    }
+    .game-columns {
+      display: flex;
+      margin-top: 6px;
+    }
+    .feed-panel {
+      flex: 1;
+    }
+    .letter-tile {
+      width: 28px;
+      height: 34px;
+      font-size: 20px;
+    }
+    .stage-top,
+    .clue-bar,
+    .composer-area {
+      padding-block: 4px;
+    }
+    .tiles {
+      margin: 4px 0;
+      max-height: 54px;
+    }
+    .local-crown {
+      padding: 3px 8px;
+      margin-top: 4px;
+    }
+  }
+}
+.selection-prophecy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 12px 0;
+  font-weight: 600;
+}
+.selection-panel .decree-hand {
+  margin: 8px 0 14px;
+}
+.decree-hand {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.court-app .decree-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  background: #095844;
+  color: #fffdf4;
+  border: 1px solid #42816f;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.decree-card svg,
+.decree-card b {
+  color: #ffda5b;
+}
+.decree-card span {
+  color: #e2f7ed;
+}
+.court-app button.decree-card:disabled {
+  background: #314843;
+  opacity: 1;
+  cursor: default;
+  border-color: transparent;
+}
+.decree-card:disabled b,
+.decree-card:disabled svg {
+  color: #becdca;
+}
+.court-app button.decree-card:enabled:hover {
+  background: #006e57;
+  border-color: #ffda5b;
+}
+@media (max-width: 480px) {
+  .decree-hand {
+    gap: 4px;
+  }
+  .court-app .decree-card {
+    font-size: 12px;
+    padding: 6px 3px;
+    gap: 3px;
+  }
+}
+@media (max-height: 700px) and (max-width: 700px) {
+  .court-app:has(.local-crown) .feed-heading,
+  .local-crown .decree-card strong {
+    display: none;
+  }
+  .local-crown .decree-card {
+    grid-template-rows: auto 1fr auto;
+  }
+}
+@media (max-height: 540px) {
+  .local-crown .decree-card strong,
+  .local-crown .decree-card svg {
+    display: none;
+  }
+  .local-crown .decree-card {
+    padding: 3px;
+    gap: 2px;
+    grid-template-rows: 1fr auto;
+  }
+}
+.court-app .decree-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.court-app .decree-guide {
+  margin: auto;
+  padding: 20px;
+  width: min(420px, 94vw);
+  max-height: 85dvh;
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid var(--court-line);
+  background: var(--court-deep);
+  color: var(--court-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.decree-guide::backdrop {
+  background: #071412bb;
+}
+.decree-guide h2 {
+  font:
+    bold 24px Georgia,
+    serif;
+}
+.decree-guide section {
+  padding: 10px 0;
+  border-top: 1px solid var(--court-line);
+}
+.decree-guide p {
+  margin: 5px 0 10px;
+}
+.decree-guide section b {
+  font-size: 13px;
+}
+.court-app .local-results {
+  max-width: 740px;
+  margin: auto;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.local-results .rank-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--court-line);
+}
+.local-results .rank-row small {
+  margin-left: auto;
+  text-align: right;
+}
+.local-results .rank-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.local-results p {
+  margin: 10px 0;
+}
+.local-results .page-actions {
+  margin: 16px 0 0;
+}
+.court-app .selection-panel select {
+  margin: 5px;
+  padding: 8px;
+  border: 1px solid var(--court-line);
+  border-radius: 6px;
+  background: var(--court-deep);
+  max-width: 100%;
+  color: var(--court-ink);
+}
+.court-app .word-options strong,
+.court-app .page-heading h1 {
+  overflow-wrap: anywhere;
+}
+.court-app .word-options button {
+  min-width: 0;
+}
+.court-app .house-selector {
+  flex-wrap: wrap;
+}
+.local-books {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.local-books summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.local-books small {
+  white-space: pre-wrap;
+}
+.court-app .invite-body {
+  flex-wrap: wrap;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.court-app .invite-body > div {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.court-app .settings-panel select {
+  padding: 8px;
+  margin: 6px 0;
+  max-width: 100%;
+  border: 1px solid var(--court-line);
+  border-radius: 6px;
+  background: var(--court-deep);
+  color: var(--court-ink);
+}
+.settings-panel > h2 {
+  padding-top: 18px;
+}
+@media (max-width: 700px) {
+  .welcome-wrap.invited .intro {
+    display: none;
+  }
+}

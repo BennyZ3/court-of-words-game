@@ -5,3 +5,7 @@
 - [ ] Stop for visual approval.
 - Pending separate approval: Cloud, live timing/privacy/concurrency/recovery proof, infrastructure and spending.
 - Later: 1C multiplayer, 2 core Rotation, full Rotation, Seize, Oracle, Rival Houses, release tests. No publishing authorised.
+- [x] Local multiplayer: Seize the Crown for 4-10 guests, server timed, in-memory rooms.
+- [x] Home-network play: `npm run dev:lan`, network invitations, seat recovery, host can clear absent seats.
+- [ ] Real iPhone and Android playtest, including the on-screen keyboard.
+- [ ] Persistent online rooms. Backend choice, region and budget need approval.

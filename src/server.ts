@@ -50,6 +50,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (import.meta.env.DEV && new URL(request.url).pathname === "/api/local-court") {
+        const { handleRoom } = await import("./lib/court/rooms.server");
+        return handleRoom(request);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

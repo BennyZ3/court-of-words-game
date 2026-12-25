@@ -47,3 +47,18 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Play on phones at home
+
+```sh
+npm run dev:lan
+```
+
+1. Open `http://127.0.0.1:5173` on this computer, enter a name and choose **Create a Court**.
+2. Scan the QR code with phones on the same Wi-Fi. No internet service is involved.
+3. If Windows asks, allow Node.js on **private** networks. If phones cannot connect, check that the
+   Wi-Fi is set to Private in Windows and is not a guest network, which often blocks devices from
+   reaching each other.
+
+Rooms live in memory, so stopping the server ends every court. This is a development server: it
+also serves the project's source files, so use it only on a network you trust.
