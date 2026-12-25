@@ -40,9 +40,9 @@ Houses: house accents, own board/private feed/rival count, collapsible mobile ho
 
 ## Technical architecture
 
-TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. 
+TanStack Start/Lovable Cloud proposed; no provisioning authorised. Verify anonymous guest auth or prove secure opaque sessions/server-scoped snapshots without visible registration. Never expose secrets in browser storage, initial payloads or logs.
 
-Separate lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, matching and scoped projections. Shared mode policies/versioned rules; Houses one round/two boards.
+Modular lifecycle/round engine/validation/scoring ledger/succession/Decrees/predictions/matching/projections; shared mode policies/versioned rules, Houses one round/two boards. Store room membership/round boards/commands/events/scores; answers/suggestions/predictions/post-solve guesses server-private. Enforce room/role/house rights on reads/writes/subscriptions; room code is invitation, not credential.
 
 ```text
 lobby -> selection -> active -> frozen countdown -> reveal
@@ -50,15 +50,13 @@ lobby -> selection -> active -> frozen countdown -> reveal
 reveal -> next crown offer / Coronation -> rematch
 ```
 
-Store rooms/members/games/rounds/boards/commands/events/scores. Answers/suggestions/predictions/post-solve guesses server-private, not columns on readable rows. Enforce room/host/Monarch/house rights on reads/writes/subscriptions; code is invitation, not credential.
+Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates/applies command/writes ledger and sanitised events. Ties use sequence; retries return original result. Receipt at authoritative transaction boundary, never client time; test contention.
 
-Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates/applies command/writes ledger and sanitised events atomically. Ties use sequence; retries return original result. Receipt is transaction boundary, not client time; test contention.
+Private invalidations fetch scoped snapshots/version/server time; missed events/reconnect resync. House membership gates feed; rivals get counts only. Presence advisory. Database owns deadlines, browser displays; scheduler/commands share catch-up. Earnings derive from intervals. Winning guess updates private ledger but public scores/standings freeze until settlement.
 
-Private invalidations fetch scoped snapshots/version/server time; gaps/reconnect resync. House membership gates feeds; rivals get counts only. Presence advisory. Database deadlines/browser display; shared scheduler and command catch-up advance without host tab. Earnings use intervals.
+Seats/scores survive entire match; one writer/seat, stale-command rejection, host transfer 30s. Locked rounds survive Monarch loss; credential loss cannot promise cross-device recovery.
 
-Reconnect retains seats/scores for the entire match; one writer/seat/stale-command rejection, host transfer after 30s. Locked round survives Monarch loss; device-credential loss cannot promise cross-device recovery.
-
-Future private draft evidence: max 2 checkpoints/s, server time/prefix version, 4s grace, 5/independent letter once/player/letter; fresh full rate, no evidence/no grace. Never broadcast/log; discard after use/expiry. Verify logging/backups/deletion. No phase-1 collection.
+Future private draft evidence: max 2 checkpoints/s, server time/prefix version, 4s grace, 5/independent letter once/player/letter; fresh full rate/no evidence no grace. Never broadcast/log; discard after use/expiry, verify backups/deletion. No initial collection.
 
 ## Second-level deadline verification gate
 
@@ -72,39 +70,36 @@ Failure blocks readiness: present measurements/compatible external worker or dur
 
 ## Phases and verification
 
-- 1A Feasibility/architecture: desktop/mobile contracts, broad dictionary licence, guest/privacy/timer design; representative timing/concurrency/recovery/security tests once separately approved Cloud exists. Document-only investigation first; actual runtime proof blocked by service approval.
-- 1B Interactive sample-data visuals: lobby, private selection/Monarch controls, game/chat/standings, reconnect/results, house-board preview; clearly labelled preview only, no production demo controls. Use screenshots throughout. STOP for visual approval before remaining multiplayer work. Sample answers allowed only in isolated preview, never live-room payloads.
-- 1C Lobby/guest/multiplayer: QR/codes, readiness/roles/recovery, scoped realtime/atomic commands/scheduler; representative distinct-session tests.
-- 2 Complete core Royal Rotation above, four/ten distinct guests; rotations/no-solver/races/host loss/frozen scores/spoilers/mobile keyboards/shared-guess summaries.
+- 1A Feasibility/architecture: dictionary rights, guest/privacy/atomic commands/timer/idle design. Representative live timing/privacy/concurrency/recovery proof only after separately approved Cloud; document investigation first.
+- 1B Interactive sample-data visuals: lobby/selection/Monarch controls/game/chat/standings/reconnect/results/house preview. Clearly labelled isolated preview, not fake multiplayer or production demo controls. STOP for visual approval before remaining multiplayer.
+- 1C Lobby/guest/multiplayer: QR/code/readiness/roles/recovery/scoped realtime/atomic commands/scheduler; representative distinct-session tests.
+- 2 Complete core Rotation: four/ten distinct guests, full rotation/no-solver/races/host loss/frozen scores/spoilers/mobile keyboards/shared-guess summaries.
+- 3 Full Rotation: verified/computed hints/fractional rates (+0.25/s each, final +0.50, cap 2); all core Decrees, private draw-three/choose-up-to-two/one-active, impossible replacements/duplicate-info protection/public progress; advanced Prophecies/grace. Skip unavailable metadata; test freezes/privacy/rates/stacking/idempotence.
+- 4 Seize: solver succeeds/defence retains/willing Abdication; rounds/time/target/configurable three-reign default; test succession/endings.
+- 5 Oracle: curated five difficulty bands by familiarity/frequency/spelling; licensed verified definition/example/pronunciation/origin; local Lexicon/optional Adaptive/cooperative ten words. No generative model per guess.
+- 6 Houses: two balanced houses/same secret-clock/separate prefixes-private feeds/shared countdown/individual stats/one completion bonus per house to first solver; both totals at reveal. Normalised uneven discovery confirmed, formula pending. Test forged membership/subscriptions.
+- 7 Optional/release: first-only extras/unverified votes/milestone Decrees/honours/map/crests/banners/titles; security/abuse/retention/load/cost review; publishing separately approved.
 
-Later roadmap retained:
+Rule tests: prefix/length/scoring/cooldown/freezes/races/privacy/succession/deadlines. Representative security/authoritative timing gates private playtest; extensive 1,000+ transitions/five-ten-room load gates release, not first visuals. No security waiver. Report actual results; nothing tested yet.
 
-3. Full Rotation: verified/computed hints, fractional rates (+0.25/s each, final +0.50, cap 2); all core Decrees, private draw-three/choose-up-to-two/one-active, impossible replacements/duplicate-info protection/public progress; private Prophecies/draft grace. Skip unavailable metadata. Test freezes/privacy/rates/stacking/idempotence.
-4. Seize: solver succeeds, defence retains, willing-player Abdication, rounds/time/target, default configurable three-reign cap; test succession/endings.
-5. Oracle: curated five difficulty bands by familiarity/frequency/spelling; licensed verified definition/example/pronunciation/origin; device-local Lexicon/optional Adaptive/cooperative ten words. No generative model per guess.
-6. Houses: balanced two houses, same secret/clock, separate prefixes/private feeds/shared countdown, individual stats, one completion bonus/house to first solver; totals at reveal. Test forged membership/subscriptions; normalised uneven-team discovery scoring confirmed; formula awaits agreement.
-7. Optional: first-only extras, unverified votes, milestone Decrees, honours/map/crests/banners/titles. Security/abuse/retention/load/cost review; publishing separately approved.
+## Idle efficiency and conditional costs
 
-Keep rule tests for prefix/length/scoring/cooldown/freezes/races/privacy/succession/deadlines. Exercise live distinct sessions; report results/limits. Nothing tested yet. Representative privacy, receipt-race, no-host deadlines and recovery proofs gate first private playtest; extensive 1,000+ transitions and five/ten-room load tests gate release, not phase 1B. Security/deadline enforcement never waived.
+Propose shared scheduler armed on first timed game/disarmed after last under lifecycle lock; verify permissions/atomicity/concurrent start-stop/crash/restart/pending deadlines. Never disarm because players disconnect. No continuous idle gameplay polling if feasible. 24h expiry: on-access plus agreed sparse cleanup, which may delay auto-pause. Less polling does not prove fewer billed instance-hours.
 
-## Idle efficiency, services and cost estimates
+Hypothetical 30min/room/day, 30-day month: nine guessers×6 guesses/min=1,620; 60 chats+120 system events; conservatively 1,800 events×10 recipients=18,000 deliveries; 20,000 server requests, 2KB snapshots≈0.036GB, ten pageviews. No draft/AI. Five/ten scenarios assume same 30min/day; longer operation scales variable traffic. Shared sweep≈1,800 starts/window for all room counts.
 
-Propose one shared scheduler armed atomically when the first timed game starts, disarmed when the last finishes under the same lifecycle lock; no per-room timers. Test concurrent start/stop, crash recovery, pending deadlines and restart after idle. Schedule-control permissions/atomicity are unverified. Never disarm merely because guests disconnect. If unsupported, report alternatives/costs before choosing infrastructure. 24h room expiry needs on-access enforcement plus separately agreed low-frequency cleanup; this activity may delay automatic idle pause. Less polling is not proven lower instance-hours.
+Current quotes: realtime 0.0000125 credits/message, worker requests 0.0000015/request, egress 0.45/GB, pageviews 0.00152/view. Conditional variable usage/room=0.225+0.03+0.0162+0.0152=0.2864 credits/window. Fanout/bytes/retries/presence/meter mapping unmeasured.
 
-Hypothetical 30-minute window/room: nine guessers at six guesses/minute =1,620 submissions, plus 60 chats/120 system events; conservatively 1,800 broadcast events ×10 recipients=18,000 deliveries, 20,000 server requests, 2KB per delivered snapshot≈0.036GB, ten initial pageviews. No draft checkpoints/AI. Five/ten-room estimates assume all run 30 minutes/day for a 30-day month; longer duration scales event costs. One shared active sweep≈1,800 starts/window for any room count, not multiplied by rooms.
-
-Current tool quotes, before coverage: realtime 0.0000125 credits/message; worker requests 0.0000015/request; egress 0.45/GB; pageviews 0.00152/view. Conditional usage≈0.2864 credits/room/window (0.225+0.03+0.0162+0.0152). Actual fanout, billing meter, snapshots, retries and presence unmeasured; not an all-in bill.
-
-| Scenario | Modelled variable credits/window | Per 30 days | Scheduler starts/window |
+| Scenario | Variable credits/30min | Per 30 days | Sweep starts/window |
 |---|---:|---:|---:|
-| No active players | 0 gameplay traffic assumed | 0 gameplay traffic only | 0 if disarming verified |
-| One 10-player room, 30min/day | 0.2864 | 8.592 | 1,800 |
-| Five concurrent 10-player rooms | 1.432 | 42.96 | 1,800 shared |
-| Ten concurrent 10-player rooms | 2.864 | 85.92 | 1,800 shared |
+| No players | 0 assumed gameplay | 0 gameplay only | 0 if disarm verified |
+| One 10-player room/day | 0.2864 | 8.592 | 1,800 |
+| Five concurrent rooms/day | 1.432 | 42.96 | 1,800 shared |
+| Ten concurrent rooms/day | 2.864 | 85.92 | 1,800 shared |
 
-Compute/storage ADD to every row. Pico quote: 0.0774192 credits/instance-hour, 55.741824/720-hour month; Micro 74.304/continuous month. Size suitability unverified. Purely hypothetical 15 billed hours/month on Pico=1.161288, NOT a forecast: stopping scheduler does not pause billing, daily games may keep backend active continuously. Database allocation 0.00085616 credits/GB-hour≈0.6164352/GB-month; actual allocated size unknown. Idle compute, storage, maintenance, auth/presence, server meter mapping and measured bytes make reliable all-in totals unavailable. Recorded lookup gives no gameplay runtime baseline; actual deductions/cash unknown.
+ADD compute/storage/other meters to every row. Pico 0.0774192 credits/instance-hour=55.741824/continuous 720h month; Micro 74.304/month. Hypothetical 15 billed Pico hours=1.161288, NOT forecast: daily play may keep database active continuously; stopping scheduler is not billing pause. Database allocation 0.00085616/GB-hour≈0.6164352/GB-month. Size suitability/allocation/idle hours/auth/maintenance/actual bytes unknown: no reliable all-in cost or cash bill yet. Read-only cost lookup supplies quotes, not gameplay measurements or coverage.
 
-Cloud/worker usage consumes credits even without a top-up; docs' monthly grant is not proof of available coverage. Exhaustion can pause gameplay. Do not enable Cloud, alter spending limits, buy/enable top-ups, resize, connect infrastructure or publish without approval. Published hosting documented free/HTTPS, not guaranteed latency; region locks at provision, server-request limits apply. No QR/avatar/voice/chat/AI vendor; verify dictionary/metadata/library licences. External Supabase/worker/durable scheduler separately operated/billed; switching not automatic.
+Cloud consumes credits even without buying top-ups; grant does not prove available coverage; exhaustion may pause gameplay. No enablement/resizing/top-ups/spending changes/external services/publishing without explicit approval. Hosting documented free/HTTPS, not latency guarantee; region locks, request limits apply. External Supabase/worker/scheduler separately billed, migration not automatic. Verify broad English dictionary/morphology/metadata/library licences; no paid dictionary/AI/analytics. Local QR/drawn crown/avatars/tiles need no media/chat vendor.
 
 ## Confirmed rules and remaining blockers
 
