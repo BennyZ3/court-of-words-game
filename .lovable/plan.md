@@ -20,17 +20,17 @@ Reveal: Ava 30 discovery+100 completion, Cara 80, Dev 20+60, Ben 50 Monarch poin
 
 ## Smallest playable slice
 
-Private QR/link/code lobby, readiness, 4–10 seats, host transfer, rotation count, crown offers/pass/Abdication, 20-second private selection with validated suggestions/rerolls/custom words, next round, Coronation and rematch. Mid-round arrivals wait for a boundary.
+QR/link/code lobby, 4–10 ready guests, host transfer/rotation count; crown offers/pass/Abdication, 20-second private suggestions/rerolls/validated custom selection; next round, Coronation/rematch. Mid-round arrivals wait for a boundary.
 
-Server English validation: case-insensitive, minimum two letters, compounds/plurals, no game length cap; proper nouns/brands/phrases/repeat secrets/bypass off. Locked-prefix prefill; consecutive matches only, exact equality alone solves. STARFISH may expose STAR for secret STAR before length reveal; afterwards privately reject that longer full match. Repeats allowed, no penalties, 1-second cooldown.
+Server English validation: case-insensitive, minimum two letters, compounds/plurals, no length cap; proper nouns/brands/phrases/repeat secrets/bypass off. Locked-prefix guesses, consecutive matches only, exact equality solves; before length reveal STARFISH can expose STAR for secret STAR, afterwards privately reject that longer full match. Repeats/no penalties/1-second cooldown.
 
-90-second play; length at 45 seconds elapsed/final letter at 10 seconds remaining unless known/solution-giving; final clue never extends prefix. First solve freezes discoveries/hints/Monarch earnings, closes at min(original deadline, first solve +10 seconds). Subsequent guesses private; solved players chat only.
+90-second rounds, length at 45 seconds elapsed/final letter at 10 seconds remaining unless known/solution-giving; final clue never extends prefix. First solve freezes discoveries/hints/Monarch earnings, ends at min(original deadline, first solve+10s). Further guesses private; solved players chat only.
 
-10/new prefix letter, +10 for 3+ in one guess including first solve; completion 100 first/80 within 3s/60 through 6s/40 later while open; Monarch 1/second until first solve/timeout, rounded down once. No farming/double awards; completion points hidden from standings until reveal.
+10/new prefix letter, +10 for 3+ in one guess including solve; completion 100/80 within 3s/60 through 6s/40 later; Monarch 1/second until first solve/timeout, rounded down once. No farming/double awards; completion hidden until reveal.
 
-Combined guess/chat feed, separate retained drafts/private feedback, text-only chat, server spoiler blocking, mute/report/host removal; reconnect same seat/score; matching summaries with actual evidence.
+Combined guess/chat, retained separate drafts/private feedback, spoiler blocking, text-only chat/mute/report/removal, reconnect same seat/score, evidence-based matching summaries.
 
-Deferred: voluntary hints/paid rates, Decrees, Prophecies, grace evidence, first-only extras, other modes, rich dictionary metadata/long-term Lexicon. No fake controls or active Decree bar.
+Defer voluntary hints/paid rates, Decrees, Prophecies, grace, first-only extras, other modes, rich metadata/Lexicon. No fake controls/active Decree bar.
 
 ## Visual contract
 
@@ -42,9 +42,9 @@ Rival Houses: house accents, own private board/rival-count panel; mobile count s
 
 ## Technical architecture
 
-Proposed: TanStack Start plus Lovable Cloud database/private realtime. Scaffold after approval, then enable Cloud after region confirmation. Verify guest identity: supported anonymous sessions preferred; otherwise prove opaque secure sessions through authenticated server endpoints/scoped snapshots. No visible registration; secrets never in browser storage. Built-in anonymous auth is unconfirmed for this project.
+TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. Built-in guest auth remains unconfirmed here.
 
-Separate room lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, match evidence and permission-scoped projections. Mode policies share the engine; Rival Houses has one round/two boards. Freeze versioned rules at game start.
+Separate lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, matching and scoped projections. Shared mode policies, versioned game rules; Rival Houses one round/two boards.
 
 ```text
 lobby -> selection -> active -> frozen countdown -> reveal
@@ -52,17 +52,15 @@ lobby -> selection -> active -> frozen countdown -> reveal
 reveal -> next crown offer / Coronation -> rematch
 ```
 
-Store rooms/membership, games/rounds/boards, commands/events/scores. Answers/suggestions/predictions/post-solve guesses stay server-private, not hidden columns on readable rows. Enforce room/host/Monarch/house rights on reads/writes/subscriptions; room codes are invitations, not credentials.
+Store rooms/members/games/rounds/boards/commands/events/scores. Answers/suggestions/predictions/post-solve guesses server-private, not columns on readable rows. Enforce room/host/Monarch/house rights on reads/writes/subscriptions; code is invitation, not credential.
 
-Idempotent command transaction locks round, catches up deadlines, assigns authoritative receipt sequence, validates/applies command and writes ledger/sanitised events atomically. Timestamp ties use sequence; retries return original result. Receipt is the authoritative transaction boundary; client timestamps cannot win. Test contention.
+Idempotent transaction locks round, catches up deadlines, assigns authoritative receipt sequence, validates/applies command, writes ledger/sanitised events atomically. Ties use sequence; retries return original result. Receipt means transaction boundary, not client timestamp; test contention.
 
-Private realtime invalidations trigger scoped snapshots with version/event sequence/server time; gaps/reconnection resync. House subscriptions require membership; rivals get counts only, never prefixes/guesses/hidden scores. Presence is advisory.
+Private invalidations trigger scoped versioned snapshots/server time; gaps/reconnect resync. House membership gates subscriptions; rivals receive counts only. Presence advisory. Database timestamps own deadlines; browser clocks display only. Shared scheduler advances transitions without host tab; commands share catch-up. Earnings derive from intervals.
 
-Database timestamps own deadlines; browser clocks display only. Shared server scheduler advances selection/hints/countdown/reveal/cleanup without host tab; commands use same catch-up function, cannot reopen expired rounds. Monarch earnings derive from intervals, not per-second writes.
+Reconnect credentials reclaim seats; one writer/seat/stale-command rejection; host transfers after agreed grace. Locked round survives Monarch loss; credential loss cannot promise cross-device recovery.
 
-Reconnect credentials reclaim seats; one writer/seat, stale commands rejected. Host transfers after agreed grace; locked round continues if Monarch disconnects. Credential loss cannot guarantee accountless cross-device recovery.
-
-Reserve private transient draft evidence: max two checkpoints/second, server timestamps/prefix version, four-second grace, 5/independently matched letter once/player/letter; fresh letters full rate, no evidence/no grace. Never broadcast/log; discard after use/expiry. Verify logging/backups/deletion before storage choice. No phase-1 collection.
+Future private transient draft evidence: max 2 checkpoints/second, server timestamps/prefix version, 4s grace, 5/independent letter once/player/letter; fresh letters full rate, no evidence/no grace. Never broadcast/log; discard after use/expiry. Verify logging/backups/deletion before storage choice. No phase-1 collection.
 
 ## Second-level deadline verification gate
 
@@ -94,10 +92,10 @@ Keep focused tests for prefix/length edges, scoring boundaries, cooldown, freeze
 - Verify British-English word redistribution/morphology rights; metadata licences separately. Rights-cleared small playtest vocabulary requires limited-coverage disclosure, not comprehensive-English claims. No proprietary scraping/paid dictionary API/AI calls.
 - Local QR and drawn faces/crown/tiles: no QR host/avatar/voice/chat/media service. Audit library licences/branding ownership. No external analytics initially; verify provider data-handling claims before adoption.
 
-## Unresolved choices, not agreed rules
+## Unresolved choices, separate from agreed rules
 
-Before relevant phase: region/budget; dictionary source/coverage; selection expiry/all-pass handling (recommend curated Oracle fallback); host/reconnect grace/retention (propose 30 seconds/24-hour inactive-room expiry); matching honours/score ties; phrase punctuation/custom bypass; first-solve extras/Prophecy reward; milestone Decree stacking/unverified votes; Seize ending/cap; uneven-house scaling/individual-versus-house completion rules; accountless Lexicon recovery. Optional switches remain off until agreed. Never infer personality or invent definitions.
+Confirm before relevant phase: region/budget, dictionary coverage; all-pass/selection expiry (recommend curated Oracle fallback); host/reconnect grace/retention (propose 30s/24-hour inactive-room expiry); matching honours/ties; phrases/custom bypass; first-only extras/Prophecy reward; milestone stacking/unverified votes; Seize cap/ending; uneven-house scaling/individual versus house completion; accountless Lexicon recovery. Optional switches off pending agreement.
 
-Approval covers phases 1–2 only, retaining later roadmap. No paid integrations or publishing authorised. Confirm region before Cloud provisioning; seek approval for any timing fallback service.
+Approval covers phases 1–2, retains later roadmap, not paid services/publishing. Confirm region before Cloud; separately approve timing fallback.
 
-Sources: uploaded brief/four screenshots; Lovable docs features/database, jobs, workflows, cloud, authentication, hosting; introduction/credits-and-usage, out-of-credits; integrations/supabase. Scheduler performance/guest auth remain verification gates.
+Sources: uploaded brief/four screenshots; Lovable docs features/database, jobs, workflows, cloud, authentication, hosting; introduction/credits-and-usage, out-of-credits; integrations/supabase. Scheduler performance/guest auth are verification gates.
