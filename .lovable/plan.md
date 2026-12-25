@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core social loop first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No app source/code/services yet. Prioritise authoritative timing/privacy/synchronisation/mobile usability. British English; 4–10 browser guests, no install/visible registration.
+Core social loop first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No app source/code/services yet. Prioritise timing/privacy/sync/mobile usability. British English; 4–10 browser guests, no install/visible registration.
 
 ## Four strangers play Royal Rotation
 
@@ -28,7 +28,7 @@ Server English validation: case-insensitive, minimum two letters, compounds/plur
 
 Combined guess/chat, retained separate drafts/private feedback, spoiler blocking, text-only chat/mute/report/removal, reconnect same seat/score, evidence-based matching summaries.
 
-Defer voluntary hints/paid rates, Decrees, Prophecies, grace, first-only extras, other modes, rich metadata/Lexicon. No fake controls/active Decree bar.
+Defer voluntary hints/paid rates, Decrees, Prophecies, grace, first-only extras, other modes, rich metadata/Lexicon. No fake controls.
 
 ## Visual contract
 
@@ -54,7 +54,7 @@ Store rooms/members/games/rounds/boards/commands/events/scores. Answers/suggesti
 
 Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates/applies command/writes ledger and sanitised events atomically. Ties use sequence; retries return original result. Receipt is transaction boundary, not client time; test contention.
 
-Private invalidations trigger scoped snapshots/version/server time; gaps/reconnect resync. House membership gates subscriptions; rivals receive counts only. Presence advisory. Database timestamps own deadlines; browser clocks display only. Shared scheduler advances transitions without host tab; commands share catch-up. Earnings derive from intervals.
+Private invalidations fetch scoped snapshots/version/server time; gaps/reconnect resync. House membership gates feeds; rivals get counts only. Presence advisory. Database deadlines/browser display; shared scheduler and command catch-up advance without host tab. Earnings use intervals.
 
 Reconnect credentials reclaim seats; one writer/seat/stale-command rejection; host transfers after agreed grace. Locked round survives Monarch loss; credential loss cannot promise cross-device recovery.
 
@@ -64,9 +64,9 @@ Future private draft evidence: max 2 checkpoints/s, server time/prefix version, 
 
 Cloud docs support pg_cron/SQL database-only subminute jobs, not guaranteed one-second execution here. Standard Jobs/Workflows are too coarse; no open request or setTimeout as referee.
 
-After approval, verify pg_cron version/permissions and test one shared one-second due-round sweep. Measure deadline-to-commit across 1,000+ transitions, idle/concurrent rooms and ten-guest bursts. Proposed playtest gate: p95 within 1 second/max 2 seconds under agreed load; zero early transitions, accepted late guesses or duplicate settlements. Target, not vendor guarantee.
+Verify pg_cron version/permissions; test shared one-second sweep over 1,000+ transitions, idle/concurrent rooms/ten-guest bursts; measure deadline-to-commit. Proposed playtest gate: p95 within 1 second/max 2 seconds under agreed load; zero early transitions, accepted late guesses or duplicate settlements. Target, not vendor guarantee.
 
-Close every browser; verify selection expiry, automatic hints, shortened countdown/reveal through stored evidence/returning guest. Force worker delay/retry, simultaneous solves, disconnects/missed broadcasts; require deterministic catch-up/one settlement. Log IDs/timings, never secrets/drafts.
+Close all browsers; verify selection/hints/countdown/reveal in stored evidence/returning guest. Force delays/retries/races/disconnects/missed broadcasts; require deterministic catch-up/one settlement. Log IDs/times, not secrets/drafts.
 
 Failure blocks readiness: present measurements/compatible external worker or durable scheduler/costs for approval. Minute polling is not a substitute; portable contracts reduce rewriting, migration still needs security/deployment work.
 
@@ -96,4 +96,4 @@ Confirm by phase: region/budget/dictionary; all-pass/selection expiry (propose O
 
 Approval covers phases 1–2, retains later roadmap, not paid services/publishing. Confirm region before Cloud; separately approve timing fallback.
 
-Sources: brief/screenshots; Lovable docs: Cloud, Database, Jobs, Workflows, Authentication, Hosting, Credits, Out of credits, Supabase integration. Guest auth/timing remain unverified.
+Sources: brief/screenshots; Lovable docs: Cloud, Database, Jobs, Workflows, Authentication, Hosting, Credits and Supabase integration. Guest auth/timing unverified.
