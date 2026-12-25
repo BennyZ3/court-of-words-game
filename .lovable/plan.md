@@ -8,9 +8,9 @@ Core social loop first; retain advanced mechanics. Uploaded brief overrides demo
 
 Ava hosts; Ben, Cara and Dev scan her QR (code/link available), choose faces/names and ready up. Host differs from Monarch. Rotation offers all four the crown; passes allowed.
 
-Ben accepts and privately selects CANDLE within 20 seconds. Nobody else receives suggestions/answer; Ben cannot guess. A 90-second round starts with C only, no length clues.
+Ben privately selects CANDLE within 20s; no other client gets suggestions/answer. He cannot guess. Round starts at 90s with C, no length clues.
 
-Ava guesses CASTLE: CA, +10. Cara also guesses CASTLE against CA: accepted, zero discovery points. Dev guesses CANDY: CAND, +20. Compatible drafts survive updates. At 45 seconds elapsed, server reveals length unless solution-giving.
+Ava guesses CASTLE: CA/+10; Cara repeats against CA: accepted/+0. Dev guesses CANDY: CAND/+20. Keep compatible drafts. At 45s elapsed reveal length unless solution-giving.
 
 Ava solves at 50 seconds elapsed: announce her, not CANDLE; freeze prefixes/hints/Monarch earnings, close at 60 seconds elapsed. Cara solves 2 seconds later, Dev 5 seconds later; further guesses/completion points private. Ava chats, cannot guess again; spoilers blocked.
 
@@ -40,7 +40,7 @@ Houses: house accents, own board/private feed/rival count, collapsible mobile ho
 
 ## Technical architecture
 
-TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. Guest auth unconfirmed.
+TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. 
 
 Separate lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, matching and scoped projections. Shared mode policies/versioned rules; Houses one round/two boards.
 
