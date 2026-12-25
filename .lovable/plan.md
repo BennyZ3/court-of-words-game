@@ -1,4 +1,4 @@
-# Court of Words implementation plan
+# Court of Words plan
 
 ## Agreed scope
 
