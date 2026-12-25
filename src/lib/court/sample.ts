@@ -1,0 +1,36 @@
+export const views = ["game", "welcome", "lobby", "selection", "monarch", "countdown", "reveal", "coronation", "houses", "joining", "reconnecting", "disconnected", "expired"] as const;
+export type PreviewView = (typeof views)[number];
+export const viewNames: Record<PreviewView, string> = { game: "Player gameplay", welcome: "Welcome", lobby: "Royal Court lobby", selection: "Monarch selection", monarch: "Monarch gameplay", countdown: "Final countdown", reveal: "Round reveal", coronation: "Coronation", houses: "Rival Houses", joining: "Joining", reconnecting: "Reconnecting", disconnected: "Disconnected", expired: "Room expired" };
+export type Player = { id: string; name: string; colour: string; shape: string; points: number };
+export const players: Player[] = [
+  {id:"leo",name:"Leo",colour:"coral",shape:"circle",points:245},
+  {id:"ava",name:"Ava",colour:"lilac",shape:"square",points:210},
+  {id:"you",name:"You",colour:"gold",shape:"arch",points:205},
+  {id:"mia",name:"Mia",colour:"mint",shape:"circle",points:198},
+  {id:"jay",name:"Jay",colour:"blue",shape:"square",points:160},
+  {id:"nina",name:"Nina",colour:"pink",shape:"arch",points:140},
+];
+export type FeedEntry = { id: number; player: string; text: string; kind: "guess" | "chat" | "system"; points?: number };
+export const sampleFeed: FeedEntry[] = [
+ {id:1,player:"mia",text:"Mia chose a word starting with C.",kind:"system"},
+ {id:2,player:"ava",text:"CAT",kind:"guess",points:0},
+ {id:3,player:"leo",text:"CHOCOLATE",kind:"guess",points:10},
+ {id:4,player:"you",text:"CHANGE",kind:"guess",points:10},
+ {id:5,player:"jay",text:"CHAMBER",kind:"guess",points:10},
+ {id:6,player:"nina",text:"CHAMPAGNE",kind:"guess",points:10},
+ {id:7,player:"mia",text:"A royal reminder: only matching letters from the start are revealed.",kind:"system"},
+ {id:8,player:"leo",text:"Can we beat the clock?",kind:"chat"},
+];
+export type SampleRound = { secret: string; prefix: string; frozen: boolean; lengthKnown: boolean; pendingPoints: number };
+export function submitSample(round: SampleRound, raw: string) {
+ const guess = raw.trim().toUpperCase();
+ if (guess.length < 2) return {round, error:"Your guess needs at least two letters.", points:0, solved:false};
+ if (!guess.startsWith(round.prefix)) return {round, error:`Start your guess with ${round.prefix}.`, points:0, solved:false};
+ if (round.lengthKnown && guess.length > round.secret.length && guess.startsWith(round.secret)) return {round,error:"That guess is longer than the revealed word.",points:0,solved:false};
+ const solved = guess === round.secret;
+ if (round.frozen) return {round,points:0,solved,error:""};
+ let matched=0; while(matched<guess.length && guess[matched]===round.secret[matched]) matched++;
+ const fresh=Math.max(0,matched-round.prefix.length);
+ const points=fresh*10+(fresh>=3?10:0);
+ return {round:{...round,prefix:solved?round.prefix:round.secret.slice(0,Math.max(matched,round.prefix.length)),frozen:solved,pendingPoints:solved?points+100:0},points:solved?0:points,solved,error:""};
+}

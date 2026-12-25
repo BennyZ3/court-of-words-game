@@ -1,23 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { CourtPreview } from "@/components/court/CourtPreview";
+import { views, type PreviewView } from "@/lib/court/sample";
 export const Route = createFileRoute("/")({
-  component: Index,
+ validateSearch: (s: Record<string, unknown>): { view?: PreviewView } => ({ ...(typeof s["view"] === "string" && views.some(v=>v===s["view"]) ? {view:s["view"] as PreviewView}: {}) }),
+ head:()=>({meta:[{title:"Court of Words · May the cleverest reign"},{name:"description",content:"A playful royal word game. Explore the interactive visual preview."},{property:"og:title",content:"Court of Words"},{property:"og:description",content:"May the cleverest reign."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),
+ component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+function Index(){const {view="game"}=Route.useSearch();const navigate=Route.useNavigate();return <CourtPreview view={view} onView={next=>{void navigate({to:"/",search:{view:next}})}}/>;}

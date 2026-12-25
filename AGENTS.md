@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Court architecture
+- Keep replaceable visual sample data and local reducers in src/lib/court; never treat the frontend preview as authoritative multiplayer.
+- Use src/components/court for reusable game UI; the existing index route owns optional URL preview state.
+- No Cloud, infrastructure, spending or publishing until explicitly approved; current milestone ends at visual approval.
