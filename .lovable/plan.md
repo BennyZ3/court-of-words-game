@@ -2,20 +2,21 @@
 
 ## Agreed scope
 
-Core social loop first; retain all advanced mechanics in the architecture and roadmap. The uploaded brief overrides demo behaviour; all four screenshots establish the visual foundation. The project has no app source. No code or services have been started.
+Core social loop first; retain all advanced mechanics in the architecture and roadmap. The uploaded brief overrides demo behaviour; all four screenshots establish the visual foundation. The project has no app source. No code or services started.
 
 Priorities: server-authoritative timing, privacy, multiplayer synchronisation, mobile usability and established identity. British English; 4–10 guests; browser-based, in person or remote, without installation or visible account registration.
 
 ## Four strangers play Royal Rotation
 
-1. Ava creates a court; Ben, Cara and Dev scan its QR, choose names/colours/geometric faces and become ready. Short code/link alternatives avoid requiring a camera. Ava is host, not automatically Monarch. One rotation offers each person the crown once; passing is allowed.
-2. Ben accepts. In private 20-second selection he chooses CANDLE from three validated suggestions; rerolls/custom entry are available. Others never receive suggestions/answer. Ben cannot guess. The 90-second clock starts with C only, no length-revealing empty tiles.
-3. Ava guesses CASTLE: CA, +10. Cara also guesses CASTLE against CA: accepted, no discovery points. This shared guess becomes social evidence, not a personality claim. Draft grace is deferred.
-4. Dev guesses CANDY: CAND, +20. At 45 seconds elapsed, the server reveals length unless solution-giving. Compatible drafts survive updates; incompatible ones remain editable.
-5. Ava guesses CANDLE at 50 seconds elapsed. Server announces Ava without the answer, freezes prefixes/hints/Monarch earnings and closes at 60 seconds elapsed. Cara solves 2 seconds later, Dev 5 seconds later. Further guesses/completion awards stay private. Ava can chat, not guess again; spoilers are blocked.
-6. Reveal shows CANDLE: Ava 30 discovery +100 completion; Cara 80; Dev 20 discovery +60 completion; Ben 50 Monarch points. No 3+-letter bonus occurs here. Results say “Ava and Cara both guessed CASTLE”, with evidence. Next crown offer follows the rotation; after all four offers, Coronation shows cumulative standings, matching honours and host rematch.
+Ava creates a private court; Ben, Cara and Dev scan its QR (code/link also available), choose faces/names and become ready. Ava is host, not automatically Monarch. One rotation offers all four the crown, with passes allowed.
 
-Names/events are illustrative, never seeded players. Server receipt order, not handset clocks or animations, settles races.
+Ben accepts and privately selects CANDLE within 20 seconds. Nobody else receives suggestions/answer; Ben cannot guess. A 90-second round starts with C only, no length clues.
+
+Ava guesses CASTLE: CA, +10. Cara also guesses CASTLE against CA: accepted, zero discovery points. Dev guesses CANDY: CAND, +20. Compatible drafts survive updates. At 45 seconds elapsed, server reveals length unless solution-giving.
+
+Ava solves at 50 seconds elapsed: announce her, not CANDLE; freeze prefixes/hints/Monarch earnings, close at 60 seconds elapsed. Cara solves 2 seconds later, Dev 5 seconds later; further guesses/completion points private. Ava chats, cannot guess again; spoilers blocked.
+
+Reveal: Ava 30 discovery+100 completion, Cara 80, Dev 20+60, Ben 50 Monarch points. No 3+-letter bonus here. “Ava and Cara both guessed CASTLE” shows shared evidence, not personality inference. Continue crown offers; Coronation after rotation gives standings/honours/rematch. Names/events are illustrative, not fake seeded players; server receipt order settles races.
 
 ## Smallest playable slice
 
@@ -65,13 +66,13 @@ Reserve private transient draft evidence: max two checkpoints/second, server tim
 
 ## Second-level deadline verification gate
 
-Cloud docs support pg_cron/SQL database-only subminute jobs, not guaranteed one-second execution here. Standard Jobs/Workflows schedules are too coarse. No open request or setTimeout as referee.
+Cloud docs support pg_cron/SQL database-only subminute jobs, not guaranteed one-second execution here. Standard Jobs/Workflows are too coarse; no open request or setTimeout as referee.
 
-After approval, verify provisioned pg_cron version/permissions; test one shared one-second database-only due-round sweep. Measure deadline-to-commit across at least 1,000 transitions, idle/concurrent rooms and ten-guest bursts. Proposed playtest gate: p95 within 1 second, maximum within 2 seconds under agreed load; zero early transitions, accepted late guesses or duplicate settlements. Target, not vendor guarantee.
+After approval, verify pg_cron version/permissions and test one shared one-second due-round sweep. Measure deadline-to-commit across 1,000+ transitions, idle/concurrent rooms and ten-guest bursts. Proposed playtest gate: p95 within 1 second/max 2 seconds under agreed load; zero early transitions, accepted late guesses or duplicate settlements. Target, not vendor guarantee.
 
-Close every browser; verify selection expiry, length/final-letter hints, shortened countdown and reveal through stored evidence/returning guest. Force worker delay/retry, concurrent solves, disconnections and missed broadcasts. Require deterministic catch-up/one settlement. Log IDs/timings, never secrets/drafts.
+Close every browser; verify selection expiry, automatic hints, shortened countdown/reveal through stored evidence/returning guest. Force worker delay/retry, simultaneous solves, disconnects/missed broadcasts; require deterministic catch-up/one settlement. Log IDs/timings, never secrets/drafts.
 
-If it fails, stop before declaring multiplayer ready. Present measured results and compatible external backend with persistent worker or verified durable scheduler, including costs, for separate approval. Minute polling is not a substitute. Portable engine/projection contracts reduce rewriting; migration still needs deployment/security work.
+Failure blocks multiplayer readiness: present measurements and a compatible external backend with persistent worker/verified durable scheduler and costs for separate approval. Minute polling is not a substitute; portable contracts reduce rewriting, but migration still needs deployment/security work.
 
 ## Phases and verification
 
@@ -87,11 +88,11 @@ Keep focused tests for prefix/length edges, scoring boundaries, cooldown, freeze
 
 ## Services, licensing, costs and hosting constraints
 
-- Cloud proposed, not enabled. Database/realtime/compute/network/scheduling consume Run credits; frequent sweeps can keep it active. Docs currently describe 20 monthly Cloud credits on Free/Pro/Business, then available general credits. Measure idle/4/10-player costs; no per-match price promised. Exhausted credits can pause gameplay while pages serve.
-- Published hosting documented as free with HTTPS, not game-latency guarantee. Docs list 1,000 server requests/project/10 seconds on workspaces without paid plan. Do not depend on long requests. Cloud region locks at provisioning: confirm Americas/Europe/Asia Pacific.
-- External Supabase compatible, separately operated/billed; switching not automatic. Worker/durable scheduler adds hosting/usage costs; none selected/authorised.
-- Verify British-English word-list redistribution/morphology rights; definitions/frequency/pronunciation licences separately. A small rights-cleared playtest vocabulary requires limited-coverage disclosure, not comprehensive-English claims. No proprietary scraping, paid dictionary API or AI calls planned.
-- QR local; crown/faces/tiles drawn in interface. No QR host/avatar/voice/chat/media service needed. Audit library licences/branding ownership. No external analytics initially; verify provider data-handling claims before adoption.
+- Cloud proposed, not enabled. Database/realtime/compute/network/scheduling consume Run credits; sweeps can keep it active. Docs describe 20 monthly Cloud credits on Free/Pro/Business, then available general credits. Measure idle/4/10-player costs; no per-match price promised. Exhaustion can pause gameplay while pages serve.
+- Published hosting documented free/HTTPS, not latency guarantee. Docs list 1,000 server requests/project/10 seconds without paid plan. No long-request dependency. Cloud region locks at provisioning: confirm Americas/Europe/Asia Pacific.
+- External Supabase compatible, separately operated/billed; switching not automatic. Worker/scheduler adds hosting/usage costs; none authorised.
+- Verify British-English word redistribution/morphology rights; metadata licences separately. Rights-cleared small playtest vocabulary requires limited-coverage disclosure, not comprehensive-English claims. No proprietary scraping/paid dictionary API/AI calls.
+- Local QR and drawn faces/crown/tiles: no QR host/avatar/voice/chat/media service. Audit library licences/branding ownership. No external analytics initially; verify provider data-handling claims before adoption.
 
 ## Unresolved choices, not agreed rules
 
