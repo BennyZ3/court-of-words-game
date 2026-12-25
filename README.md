@@ -73,9 +73,20 @@ npm run start:host
 ```
 
 This builds one ordinary Node server with shared courts included. Set `PORT` (default 3000) and
-`COURT_DATA` (where to save courts) as needed. To play over the internet, run it on any host that
-offers **a single, always-on Node process with a persistent disk**, behind HTTPS. Several copies
-cannot share courts, and the default `npm run build` for Cloudflare offers bot practice only.
+`COURT_DATA` (where to save courts) as needed. Several copies cannot share courts.
+
+## Play anywhere, on Cloudflare
+
+```sh
+npx wrangler login
+npm run deploy
+```
+
+The site and every shared court run on Cloudflare's free plan. Courts live in one Durable Object
+(`cloud/worker.js`, `src/lib/court/cloud.server.ts`), which saves changes about every five seconds.
+Each phone keeps one connection open, so the daily free allowance goes a long way. If it does run
+out, the game pauses until midnight UTC rather than costing anything. `npm run dev:cloud` runs the
+same thing on this computer.
 
 ## Game modes
 

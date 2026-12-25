@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
+import { offensive } from "./language.server";
 import entries from "an-array-of-english-words/index.json";
 import { dictionary, draw, definitions, deal, levels, shuffle, spoils } from "./words";
 import {
@@ -20,7 +21,9 @@ import {
   type DraftEvidence,
   type Round,
 } from "./engine";
-const words = dictionary(entries);
+// Built on first use: Cloudflare allows little work while a script loads.
+let lexicon: ReturnType<typeof dictionary> | undefined;
+const words = () => (lexicon ??= dictionary(entries));
 
 const command = z.object({
   action: z.enum([
@@ -546,9 +549,10 @@ function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now:
     if (!mine) throw Error("Action unavailable.");
     if (action === "lock") {
       const word = text.toUpperCase();
+      if (offensive(word)) throw Error("Choose a friendlier word.");
       if (room.used.includes(word)) throw Error("Already played. Choose another word.");
-      if (!words.valid(word) && !(room.bypass && /^[A-Z]{2,30}$/.test(word))) {
-        const suggestion = /^[A-Z]+$/.test(word) ? words.suggest(word) : "";
+      if (!words().valid(word) && !(room.bypass && /^[A-Z]{2,30}$/.test(word))) {
+        const suggestion = /^[A-Z]+$/.test(word) ? words().suggest(word) : "";
         throw Error(
           suggestion ? `Not recognised. Did you mean ${suggestion}?` : "Choose a recognised word.",
         );
@@ -574,12 +578,16 @@ function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now:
     return;
   }
   if (action === "guess") {
-    const error = guess(round, seat.id, text, words.valid, drafts.get(seat.id));
+    // The answer itself always counts, whatever the filter thinks of it.
+    if (text.toUpperCase() !== round.secret && offensive(text))
+      throw Error("Please keep it friendly.");
+    const error = guess(round, seat.id, text, words().valid, drafts.get(seat.id));
     if (error) throw Error(error);
     drafts.delete(seat.id);
   } else if (action === "chat") {
     const award = round.awards[seat.id];
     if (!text) throw Error("Enter a message.");
+    if (offensive(text)) throw Error("Please keep it friendly.");
     if (silenced(room, seat)) throw Error("The court has muted your chat.");
     if (spoils(text, round.secret, mine || (!!award && award.solvedAt !== null)))
       throw Error("Keep the secret until the reveal.");
@@ -604,6 +612,7 @@ export function roomCommand(input: unknown, now = Date.now()) {
   const request = command.parse(input);
   for (const room of rooms.values()) maintain(room, now);
   const joining = request.action === "create" || request.action === "join";
+  if (joining && offensive(request.name)) throw Error("Choose a friendlier name.");
   let code = request.code;
   if (request.action === "create") {
     if (rooms.size >= maxRooms) throw Error("Every court is busy. Try again later.");
@@ -668,27 +677,39 @@ export function roomCommand(input: unknown, now = Date.now()) {
   }
   return { token, view: snapshot(room, seat, now) };
 }
-const problem = (error: string, status: number) => Response.json({ error }, { status });
+/** Runs a command and turns the outcome into a status and body, for any kind of connection. */
+export function answer(input: unknown): { status: number; body: object } {
+  try {
+    return { status: 200, body: roomCommand(input) };
+  } catch (error) {
+    if (error instanceof GoneError) return { status: 410, body: { error: error.message } };
+    const expected = error instanceof Error && !(error instanceof z.ZodError);
+    return {
+      status: 400,
+      body: { error: expected ? error.message : "Invalid room request." },
+    };
+  }
+}
 export async function handleRoom(request: globalThis.Request) {
   if (
     request.method !== "POST" ||
     !request.headers.get("content-type")?.startsWith("application/json")
   )
     return new Response(null, { status: 405 });
-  const body = await request.text();
-  if (body.length > 4096) return problem("Request too large.", 413);
+  const text = await request.text();
+  if (text.length > 4096) return Response.json({ error: "Request too large." }, { status: 413 });
+  let input: unknown;
   try {
-    const reply = roomCommand(JSON.parse(body));
-    return Response.json(
-      { ...reply, origins: await inviteOrigins(request.url) },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  } catch (error) {
-    if (error instanceof GoneError) return problem(error.message, 410);
-    const expected =
-      error instanceof Error && !(error instanceof z.ZodError) && !(error instanceof SyntaxError);
-    return problem(expected ? error.message : "Invalid room request.", 400);
+    input = JSON.parse(text);
+  } catch {
+    return Response.json({ error: "Invalid room request." }, { status: 400 });
   }
+  const { status, body } = answer(input);
+  if (status !== 200) return Response.json(body, { status });
+  return Response.json(
+    { ...body, origins: await inviteOrigins(request.url) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 let timer: ReturnType<typeof setInterval> | undefined;
 function schedule() {
@@ -705,11 +726,13 @@ function schedule() {
 if (import.meta.hot) import.meta.hot.dispose(() => clearInterval(timer));
 
 /** Everything needed to carry on after a restart. Contains answers and seat tokens: keep private. */
-export function exportRooms(now = Date.now()) {
+export function exportRooms(now = Date.now(), code?: string) {
   return JSON.stringify({
     version: 1,
     saved: now,
-    rooms: [...rooms.values()].map((room) => ({ ...room, seats: [...room.seats] })),
+    rooms: [...rooms.values()]
+      .filter((room) => !code || room.code === code)
+      .map((room) => ({ ...room, seats: [...room.seats] })),
   });
 }
 /** Restores saved courts, giving back the time the server was down. */
@@ -729,3 +752,4 @@ export function importRooms(json: string, now = Date.now()) {
   }
   if (rooms.size) schedule();
 }
+export const roomCodes = () => [...rooms.keys()];

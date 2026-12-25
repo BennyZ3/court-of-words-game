@@ -8,25 +8,9 @@ import { levels } from "@/lib/court/word-list";
 import { Avatar, Btn } from "./CourtPreview";
 import { CourtMenu } from "./CourtMenu";
 import { SharedRound } from "./SharedRound";
+import { GoneError, hangUp, request, type Reply } from "@/lib/court/transport";
 import { forgetSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 
-type Reply = { view: RoomView; token: string; origins: string[] };
-/** The server answered that this court or seat no longer exists. */
-class GoneError extends Error {}
-async function request(payload: object): Promise<Reply> {
-  const response = await fetch("/api/local-court", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => {
-    throw Error("Could not reach the court. Check your connection.");
-  });
-  const data = await response.json();
-  if (response.status === 410) throw new GoneError(data.error);
-  if (!response.ok) throw Error(data.error || "Court unavailable.");
-  return data;
-}
 // Browsers hide navigator.clipboard on plain http:// network addresses, so phones need the fallback.
 async function copyText(text: string) {
   if (navigator.clipboard) return navigator.clipboard.writeText(text);
@@ -135,6 +119,7 @@ export default function SharedCourt({
     window.addEventListener("online", wake);
     return () => {
       disposed = true;
+      hangUp();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);

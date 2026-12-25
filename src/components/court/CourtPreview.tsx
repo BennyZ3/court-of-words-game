@@ -28,8 +28,8 @@ import { lazy, Suspense } from "react";
 import { houses, selectionSeconds, type Settings } from "@/lib/court/engine";
 import { levels, shuffle } from "@/lib/court/words";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
-/** Shared courts need the long-running server: development, or `npm run build:host`. */
-const canShare = import.meta.env.DEV || import.meta.env.MODE === "host";
+/** Shared courts need a server to referee: development, `build:host` or `build:cloud`. */
+const canShare = import.meta.env.DEV || ["host", "cloud"].includes(import.meta.env.MODE);
 const LocalMatch = lazy(() => import("./LocalMatch"));
 const SharedCourt = lazy(() => import("./SharedCourt"));
 import {

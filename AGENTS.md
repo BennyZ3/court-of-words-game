@@ -32,4 +32,4 @@ use the editor.
 ## Court architecture
 - Rules live in src/lib/court/engine.ts, shared by bot practice and by src/lib/court/rooms.server.ts, the authority for real courts. Never let a browser referee, and never put secrets, drafts or rival-house data in a view.
 - Use src/components/court for reusable game UI; the existing index route owns optional URL preview state.
-- No Cloud, infrastructure, spending or publishing until explicitly approved.
+- The owner approved the free Cloudflare deployment in cloud/. Ask before anything paid or any other service.

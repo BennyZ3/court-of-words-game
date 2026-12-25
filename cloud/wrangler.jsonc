@@ -1,0 +1,11 @@
+{
+  "name": "court-of-words",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": { "binding": "ASSETS", "directory": "../.output/public" },
+  "durable_objects": { "bindings": [{ "name": "COURTS", "class_name": "Courts" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Courts"] }],
+  "observability": { "enabled": true },
+}
