@@ -2,9 +2,7 @@
 
 ## Agreed scope
 
-Core social loop first; retain all advanced mechanics in the architecture and roadmap. The uploaded brief overrides demo behaviour; all four screenshots establish the visual foundation. The project has no app source. No code or services started.
-
-Priorities: server-authoritative timing, privacy, multiplayer synchronisation, mobile usability and established identity. British English; 4–10 guests; browser-based, in person or remote, without installation or visible account registration.
+Core social loop first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No app source/code/services yet. Prioritise authoritative timing/privacy/synchronisation/mobile usability. British English; 4–10 browser guests, no install/visible registration.
 
 ## Four strangers play Royal Rotation
 
@@ -16,7 +14,7 @@ Ava guesses CASTLE: CA, +10. Cara also guesses CASTLE against CA: accepted, zero
 
 Ava solves at 50 seconds elapsed: announce her, not CANDLE; freeze prefixes/hints/Monarch earnings, close at 60 seconds elapsed. Cara solves 2 seconds later, Dev 5 seconds later; further guesses/completion points private. Ava chats, cannot guess again; spoilers blocked.
 
-Reveal: Ava 30 discovery+100 completion, Cara 80, Dev 20+60, Ben 50 Monarch points. No 3+-letter bonus here. “Ava and Cara both guessed CASTLE” shows shared evidence, not personality inference. Continue crown offers; Coronation after rotation gives standings/honours/rematch. Names/events are illustrative, not fake seeded players; server receipt order settles races.
+Reveal: Ava 30 discovery+100 completion, Cara 80, Dev 20+60, Ben 50 Monarch points. No 3+-letter bonus here. “Ava and Cara both guessed CASTLE” shows shared evidence, not personality inference. Continue crown offers; Coronation after rotation gives standings/honours/rematch. Illustrative names only; server order settles races.
 
 ## Smallest playable slice
 
@@ -34,17 +32,17 @@ Defer voluntary hints/paid rates, Decrees, Prophecies, grace, first-only extras,
 
 ## Visual contract
 
-Preserve screenshot identity across lobby/selection/game/reconnect/results/errors: dotted #111b1a, #202c2b surfaces, #095844 stage, #ffda5b gold, #83edc7 mint, #f3f6e9 text; crown/italic Georgia title, cream dimensional offset-shadow tiles/yellow newest tile and colourful geometric faces. Persist light/dark preference; dark default.
+Preserve dotted #111b1a, #202c2b surfaces, #095844 stage, #ffda5b gold, #83edc7 mint/#f3f6e9 text; crown/italic Georgia title, cream offset-shadow tiles/yellow newest, geometric faces across all screens. Persist light/dark, dark default.
 
-Desktop retains board/left Order of Succession/right combined feed. Mobile retains expandable leader/own-rank strip/composer above keyboard. Test 320px, long words, ten names, safe areas/keyboard; labelled icons, focus, contrast, keyboard access, reduced motion/non-colour cues. No Solo Demo, pause, prototype restart or in-game mode selector.
+Desktop board/left standings/right combined feed; mobile expandable leader/own-rank strip/composer above keyboard. Test 320px/long words/ten names/keyboard; labels/focus/contrast/keyboard access/reduced motion/non-colour cues. No Solo Demo/pause/restart/in-game mode selector.
 
-Rival Houses: house accents, own private board/rival-count panel; mobile count strip/collapsible house standings/private feed. Never show both prefixes during play; compare boards/totals after reveal only.
+Houses: house accents, own board/private feed/rival count, collapsible mobile house standings. Both prefixes/totals only after reveal.
 
 ## Technical architecture
 
-TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. Built-in guest auth remains unconfirmed here.
+TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. Guest auth unconfirmed.
 
-Separate lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, matching and scoped projections. Shared mode policies, versioned game rules; Rival Houses one round/two boards.
+Separate lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, matching and scoped projections. Shared mode policies/versioned rules; Houses one round/two boards.
 
 ```text
 lobby -> selection -> active -> frozen countdown -> reveal
@@ -56,7 +54,7 @@ Store rooms/members/games/rounds/boards/commands/events/scores. Answers/suggesti
 
 Idempotent transaction locks round, catches up deadlines, assigns authoritative receipt sequence, validates/applies command, writes ledger/sanitised events atomically. Ties use sequence; retries return original result. Receipt means transaction boundary, not client timestamp; test contention.
 
-Private invalidations trigger scoped versioned snapshots/server time; gaps/reconnect resync. House membership gates subscriptions; rivals receive counts only. Presence advisory. Database timestamps own deadlines; browser clocks display only. Shared scheduler advances transitions without host tab; commands share catch-up. Earnings derive from intervals.
+Private invalidations trigger scoped snapshots/version/server time; gaps/reconnect resync. House membership gates subscriptions; rivals receive counts only. Presence advisory. Database timestamps own deadlines; browser clocks display only. Shared scheduler advances transitions without host tab; commands share catch-up. Earnings derive from intervals.
 
 Reconnect credentials reclaim seats; one writer/seat/stale-command rejection; host transfers after agreed grace. Locked round survives Monarch loss; credential loss cannot promise cross-device recovery.
 
@@ -74,15 +72,15 @@ Failure blocks multiplayer readiness: present measurements and a compatible exte
 
 ## Phases and verification
 
-1. Foundation: guest sessions, word rights, private projections, atomic commands, scheduler/region. Exit after timing/cross-room secrecy proofs.
-2. Core Royal Rotation: scope above; four/ten distinct guest sessions, QR/code, full rotation, no-solver timeout, simultaneous solves, reconnect/host loss, hidden scores/spoilers, mobile keyboards and matching summaries.
-3. Full Royal Rotation: verified/computed voluntary hints, fractional rates (+0.25/second each, final +0.50, cap 2); all core Decrees from brief with private draw-three/choose-up-to-two/one-active, impossible replacements, duplicate-info protection/public progress; private Prophecies/draft grace. Skip unavailable metadata, never invent it. Test privacy/freezes/rates/stacking/idempotence.
-4. Seize the Crown: first solver succeeds, defence retains, willing-player Abdication, host rounds/time/target, proposed three-reign cap. Test succession/endings.
-5. Royal Oracle: curated automated words; five difficulty bands by familiarity/frequency/spelling; licensed verified definition/example/pronunciation/origin, then Lexicon/optional Adaptive/cooperative ten-word challenge. No generative model per guess.
-6. Rival Houses: balanced two-house assignment, same secret/clock, separate prefixes/private feeds, shared frozen countdown, individual stats, one completion bonus/house to its first solver; both totals at reveal. Test rival subscriptions/forged house commands; uneven scoring awaits agreement.
-7. Optional depth/release: first-only extras, unverified-clue votes, milestone Decrees, expanded honours, connection map/crests/banners/titles. Security/abuse/retention/load/cost review; publishing separately approved.
+1. Foundation: guest auth, word rights, private projections, atomic commands, region/scheduler. Exit after timing/cross-room secrecy proofs.
+2. Core Royal Rotation: scope above; QR/code, four/ten distinct sessions, rotations/no-solver timeout/races/reconnect/host loss/hidden scores/spoilers/mobile keyboards/matching summaries.
+3. Full Rotation: verified/computed hints, fractional rates (+0.25/s each, final +0.50, cap 2); all core Decrees, private draw-three/choose-up-to-two/one-active, impossible replacements/duplicate-info protection/public progress; private Prophecies/draft grace. Skip unavailable metadata. Test freezes/privacy/rates/stacking/idempotence.
+4. Seize: solver succeeds, defence retains, willing-player Abdication, rounds/time/target, proposed three-reign cap; test succession/endings.
+5. Oracle: curated five difficulty bands by familiarity/frequency/spelling; licensed verified definition/example/pronunciation/origin; Lexicon/optional Adaptive/cooperative ten words. No generative model per guess.
+6. Houses: balanced two houses, same secret/clock, separate prefixes/private feeds/shared countdown, individual stats, one completion bonus/house to first solver; totals at reveal. Test forged membership/subscriptions; uneven scoring awaits agreement.
+7. Optional: first-only extras, unverified votes, milestone Decrees, honours/map/crests/banners/titles. Security/abuse/retention/load/cost review; publishing separately approved.
 
-Keep focused tests for prefix/length edges, scoring boundaries, cooldown, freezes, races, privacy, succession/deadlines. Live distinct sessions supplement unit/database checks. Report results/limits each milestone; nothing tested yet.
+Keep rule tests for prefix/length/scoring/cooldown/freezes/races/privacy/succession/deadlines. Exercise live distinct sessions; report results/limits. Nothing tested yet.
 
 ## Services, licensing, costs and hosting constraints
 
@@ -98,4 +96,4 @@ Confirm before relevant phase: region/budget, dictionary coverage; all-pass/sele
 
 Approval covers phases 1–2, retains later roadmap, not paid services/publishing. Confirm region before Cloud; separately approve timing fallback.
 
-Sources: uploaded brief/four screenshots; Lovable docs features/database, jobs, workflows, cloud, authentication, hosting; introduction/credits-and-usage, out-of-credits; integrations/supabase. Scheduler performance/guest auth are verification gates.
+Sources: brief/screenshots; Lovable docs: Cloud, Database, Jobs, Workflows, Authentication, Hosting, Credits, Out of credits, Supabase integration. Guest auth/timing remain unverified.
