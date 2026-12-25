@@ -607,3 +607,39 @@
     text-align: left;
   }
 }
+.court-app .help-button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.feed-heading .help-button {
+  margin-left: auto;
+  min-height: 0;
+  padding: 0;
+}
+.court-app .invite-summary,
+.court-app .settings-description,
+.court-app .lobby-status {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.court-app .invite-summary {
+  margin: 10px 0 0;
+}
+.court-app .lobby-status {
+  color: var(--court-mint);
+  font-weight: 700;
+}
+.lobby-players + .lobby-status {
+  padding: 14px 20px 0;
+}
+.court-app .composer-feedback {
+  font-size: 13px;
+}
+.court-app .how-to-play {
+  text-align: left;
+}
+.court-app .how-to-play p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--court-ink);
+}

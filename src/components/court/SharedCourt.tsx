@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy } from "lucide-react";
+import { Copy, Share2 } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import type { Player } from "@/lib/court/sample";
 import { houses, modes } from "@/lib/court/engine";
 import { levels } from "@/lib/court/word-list";
 import { Avatar, Btn } from "./CourtPreview";
+import { HowToPlay } from "./HowToPlay";
 import { CourtMenu } from "./CourtMenu";
 import { SharedRound } from "./SharedRound";
+import { bypassHelp, difficultyHelp, lobbyStatus, modeHelp } from "@/lib/court/hints";
 import { GoneError, hangUp, request, type Reply } from "@/lib/court/transport";
 import { forgetSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 
@@ -175,6 +177,7 @@ export default function SharedCourt({
           <div className="page-heading">
             <span className="eyebrow">{view.mode} · Shared court</span>
             <h1>The Royal Court</h1>
+            <HowToPlay />
           </div>
           <div className="lobby-grid">
             <section className="panel">
@@ -223,6 +226,9 @@ export default function SharedCourt({
                   </div>
                 ))}
               </div>
+              <p className="lobby-status" role="status">
+                {lobbyStatus(view)}
+              </p>
               <div className="panel-bottom">
                 <Btn disabled={busy} onClick={() => void send("ready", { ready: !me.ready })}>
                   {me.ready ? "Not ready" : "Ready up"}
@@ -249,7 +255,7 @@ export default function SharedCourt({
                     ))}
                   </select>
                 </label>
-                <p className="settings-description">{descriptions[view.mode]}</p>
+                <p className="settings-description">{modeHelp[view.mode]}</p>
                 <label>
                   {view.mode === "Royal Rotation" ? "Turns each with the crown" : "Rounds"}
                   <select
@@ -275,6 +281,9 @@ export default function SharedCourt({
                       ))}
                     </select>
                   </label>
+                )}
+                {(teams || view.mode === "The Royal Oracle") && (
+                  <p className="settings-description">{difficultyHelp}</p>
                 )}
                 {teams &&
                   [0, 1].map((index) => (
@@ -313,11 +322,17 @@ export default function SharedCourt({
                     Allow secret words outside the dictionary
                   </label>
                 )}
+                {(view.mode === "Seize the Crown" || view.mode === "Royal Rotation") && (
+                  <p className="settings-description">{bypassHelp}</p>
+                )}
               </fieldset>
               {host && (
-                <Btn disabled={busy || !view.canStart} onClick={() => void send("start")}>
-                  Start match
-                </Btn>
+                <>
+                  {!view.canStart && <p className="lobby-status">{lobbyStatus(view)}</p>}
+                  <Btn disabled={busy || !view.canStart} onClick={() => void send("start")}>
+                    Start match
+                  </Btn>
+                </>
               )}
             </section>
           </div>
@@ -339,13 +354,6 @@ export default function SharedCourt({
     </>
   );
 }
-
-const descriptions: Record<(typeof modes)[number], string> = {
-  "Royal Rotation": "Everyone gets a turn with the crown. Highest total wins.",
-  "Seize the Crown": "Solve first to steal the crown. Defend it to keep it.",
-  "The Royal Oracle": "Everyone guesses against the Oracle’s own word.",
-  "Rival Houses": "Two houses, one word. Rivals see only how many letters you have.",
-};
 
 function Invitation({ code, origins }: { code: string; origins: string[] }) {
   const [picked, setPicked] = useState("");
@@ -371,6 +379,24 @@ function Invitation({ code, origins }: { code: string; origins: string[] }) {
               Phones can’t reach this court yet. Stop the server, run{" "}
               <strong>npm run dev:lan</strong>, then create a new court.
             </p>
+          )}
+          {typeof navigator.share === "function" && choices.length > 0 && (
+            <Btn
+              onClick={() =>
+                void navigator
+                  .share({
+                    title: "Court of Words",
+                    text: `Join my Court of Words. Court code: ${code}`,
+                    url: link,
+                  })
+                  .catch((reason) => {
+                    // Closing the share menu is not a failure.
+                    if (reason?.name !== "AbortError") setNotice("Sharing failed. Copy the link.");
+                  })
+              }
+            >
+              <Share2 size={16} /> Share invitation
+            </Btn>
           )}
           <button
             className="text-button"

@@ -3,10 +3,12 @@ import { Crown, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import { decrees, total } from "@/lib/court/engine";
 import { deal, definitions } from "@/lib/court/words";
+import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
 import { Avatar, Btn, Tiles } from "./CourtPreview";
 import { CourtMenu, type Send as SendAction } from "./CourtMenu";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { DiscoverySound } from "./DiscoverySound";
+import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { WordClues } from "./WordClues";
 
@@ -287,6 +289,9 @@ function Play({
   const [chat, setChat] = useState("");
   const [writing, setWriting] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [practised, setPractised] = useState(hasGuessed);
+  /** The guess just accepted, until the player types again. */
+  const [sent, setSent] = useState("");
   const feed = useRef<HTMLDivElement>(null);
   const messages = game.feed.filter((entry) => entry.kind !== "chat" || !muted.includes(entry.id));
   const last = messages.at(-1)?.key;
@@ -315,9 +320,27 @@ function Play({
       });
     } else
       void send("guess", { text: text || game.prefix, draft: text }).then((ok) => {
-        if (ok) setText((current) => (current === text ? "" : current));
+        if (!ok) return;
+        setText((current) => (current === text ? "" : current));
+        setSent((text || game.prefix).trim().toUpperCase());
+        setPractised(true);
+        rememberGuess();
       });
   }
+  const result = sent
+    ? messages
+        .filter((entry) => entry.kind === "guess" && entry.id === view.me && entry.text === sent)
+        .at(-1)
+    : undefined;
+  const hint = chatting
+    ? ""
+    : result
+      ? guessFeedback(result.found ?? 0, result.points)
+      : sent && game.first
+        ? "Not the word. Try again!"
+        : practised
+          ? ""
+          : `Type any word starting with ${game.prefix}, then send it.`;
   const label = game.watching
     ? "WATCHING · YOU PLAY NEXT ROUND"
     : game.solved
@@ -431,6 +454,7 @@ function Play({
         <section className="feed-panel panel">
           <div className="feed-heading">
             <h2>{teams ? `House ${view.houses[house]}` : "Guesses & chat"}</h2>
+            <HowToPlay />
           </div>
           <div className="feed-messages" ref={feed} role="log">
             {messages.length === 0 && (
@@ -459,9 +483,9 @@ function Play({
             })}
           </div>
           <div className="composer-area">
-            {notice && (
+            {(notice || hint) && (
               <p className="composer-feedback" role="status">
-                {notice}
+                {notice || hint}
               </p>
             )}
             <form
@@ -510,9 +534,11 @@ function Play({
                   enterKeyHint="send"
                   maxLength={chatting ? 256 : 64}
                   value={chatting ? chat : text || game.prefix}
-                  onChange={(event) =>
-                    chatting ? setChat(event.target.value) : setText(event.target.value)
-                  }
+                  onChange={(event) => {
+                    setSent("");
+                    if (chatting) setChat(event.target.value);
+                    else setText(event.target.value);
+                  }}
                 />
               </div>
               <button

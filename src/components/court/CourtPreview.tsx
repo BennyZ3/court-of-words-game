@@ -27,9 +27,11 @@ import "./game.css";
 import { lazy, Suspense } from "react";
 import { houses, selectionSeconds, type Settings } from "@/lib/court/engine";
 import { levels, shuffle } from "@/lib/court/words";
+import { difficultyHelp, modeHelp, summary } from "@/lib/court/hints";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 /** Shared courts need a server to referee: development, `build:host` or `build:cloud`. */
 const canShare = import.meta.env.DEV || ["host", "cloud"].includes(import.meta.env.MODE);
+import { HowToPlay } from "./HowToPlay";
 const LocalMatch = lazy(() => import("./LocalMatch"));
 const SharedCourt = lazy(() => import("./SharedCourt"));
 import {
@@ -321,9 +323,11 @@ export function CourtPreview({
                   <em>cleverest reign.</em>
                 </h1>
                 <p>
-                  A crown to claim. A word to uncover.
-                  <br />A few strangers who won’t stay strangers for long.
+                  {summary}
+                  <br />
+                  For 4–10 players.
                 </p>
+                <HowToPlay />
                 <div className="intro-faces">
                   {players.slice(0, 5).map((p) => (
                     <Avatar key={p.id} player={p} large />
@@ -342,6 +346,12 @@ export function CourtPreview({
                 <span className="eyebrow">
                   {inviteCode ? `Invited to court ${inviteCode}` : "Your seat at the court"}
                 </span>
+                {inviteCode && (
+                  <>
+                    <p className="invite-summary">{summary}</p>
+                    <HowToPlay />
+                  </>
+                )}
                 <h2>Who shall we call you?</h2>
                 <div className="profile-preview">
                   <Avatar player={you} large />
@@ -597,7 +607,8 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
       <div className="page-heading">
         <span className="eyebrow">Gather your good company</span>
         <h1>The Royal Court</h1>
-        <p>Six seats filled. Plenty of wit to go around.</p>
+        <p>Practise with five simulated players.</p>
+        <HowToPlay />
       </div>
       <div className="lobby-grid">
         <section className="panel">
@@ -661,15 +672,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                 )}
               </SelectContent>
             </Select>
-            <p className="settings-description">
-              {mode === "Royal Rotation"
-                ? "Everyone gets a turn with the crown. Highest total wins."
-                : mode === "Rival Houses"
-                  ? "Two houses. One word. Keep your cleverness close."
-                  : mode === "Seize the Crown"
-                    ? "Solve first to steal the crown. Defend it to keep it."
-                    : "All humans guess against a curated Royal Oracle."}
-            </p>
+            <p className="settings-description">{modeHelp[mode as keyof typeof modeHelp]}</p>
             {mode === "Rival Houses" && (
               <>
                 <span className="field-label">Your house</span>
@@ -746,6 +749,9 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                 </SelectContent>
               </Select>
             )}
+            {mode === "The Royal Oracle" && (
+              <p className="settings-description">{difficultyHelp}</p>
+            )}
             <label className="field-label">
               {mode === "Royal Rotation" ? "Rotations" : "Rounds"}
             </label>
@@ -769,7 +775,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                 checked={bypass}
                 onChange={(e) => setBypass(e.target.checked)}
               />{" "}
-              Allow custom spelling bypass
+              Allow secret words outside the dictionary
             </label>
             <Btn
               disabled={!ready || (mode === "Rival Houses" && teammates.length !== 2)}
@@ -788,9 +794,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
               {mode === "Royal Rotation" ? "Let the rotation begin" : "Play locally"}
               <ArrowRight size={16} />
             </Btn>
-            <p className="fineprint">
-              Local practice with five simulated players. No online connection.
-            </p>
+            <p className="fineprint">Local practice with five simulated players.</p>
           </section>
         </div>
       </div>

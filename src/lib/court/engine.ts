@@ -97,6 +97,8 @@ export type Entry = {
   kind: "chat" | "guess" | "system";
   points: number;
   side: number;
+  /** Letters a guess uncovered. */
+  found?: number;
 };
 type Award = {
   letters: number;
@@ -353,7 +355,7 @@ export function guess(
         credited: [],
       });
     round.boards[team] = result.round;
-    round.feed.push({ id, text, kind: "guess", side: team, points });
+    round.feed.push({ id, text, kind: "guess", side: team, points, found: discoveries.length });
   }
   return "";
 }

@@ -26,8 +26,10 @@ import {
   type Card,
   type Settings,
 } from "@/lib/court/engine";
+import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
 import { Avatar, Btn, Tiles } from "./CourtPreview";
 import { DecreeGuide, DecreeHand } from "./Decrees";
+import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
@@ -327,6 +329,7 @@ function Board({
   const [draft, setDraft] = useState("");
   const [writing, setWriting] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [practised, setPractised] = useState(hasGuessed);
   const [expanded, setExpanded] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
   const board = round.boards[0]!;
@@ -367,7 +370,11 @@ function Board({
     )
       evidence.current = { text: value, time: now() };
     setDraft(value);
+    setFeedback("");
   }
+  const hint =
+    feedback ||
+    (chatting || practised ? "" : `Type any word starting with ${board.prefix}, then send it.`);
   const groups = scoreGroups(round, settings.house, true);
   const order = groups[0]!.members;
   const position = order.findIndex((player) => player.id === "you");
@@ -400,10 +407,12 @@ function Board({
             (current.awards["you"]!.solvedAt !== null
               ? "Solved!"
               : current.first
-                ? "Private guess received."
-                : ""),
+                ? "Not the word. Try again!"
+                : guessFeedback(current.feed.at(-1)?.found ?? 0, current.feed.at(-1)?.points ?? 0)),
         );
         if (!error) {
+          setPractised(true);
+          rememberGuess();
           setDraft("");
           evidence.current = { text: "", time: 0 };
         }
@@ -553,7 +562,7 @@ function Board({
         <section className="feed-panel panel">
           <div className="feed-heading">
             <h2>{round.teams ? settings.house : "Court"} guesses & chat</h2>
-            <span>Local practice</span>
+            <HowToPlay />
           </div>
           <div ref={feed} className="feed-messages" role="log">
             {messages.length === 0 && (
@@ -590,9 +599,9 @@ function Board({
             })}
           </div>
           <div className="composer-area">
-            {feedback && (
+            {hint && (
               <p className="composer-feedback" role="status">
-                {feedback}
+                {hint}
               </p>
             )}
             <form
