@@ -1,99 +1,94 @@
-# Court of Words implementation plan
+# Court of Words plan
 
 ## Agreed scope
 
-Core first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No code/services yet. Prioritise timing/privacy/sync/mobile usability. British English; 4–10 browser guests, no install/visible registration.
+Core first/advanced roadmap retained. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/mobile first. British English/4–10 browser guests/no install-registration.
 
-## Four strangers play Royal Rotation
+## Four strangers finish Royal Rotation
 
-Ava hosts; Ben, Cara and Dev scan her QR (code/link available), choose faces/names and ready up. Host differs from Monarch. Rotation offers all four the crown; passes allowed.
+Ava hosts; Ben/Cara/Dev join her QR (code/link alternative), choose names/faces and ready up. Host may also be Monarch. Rotation offers everyone crown/pass.
 
-Ben privately selects CANDLE within 20s; no other client gets suggestions/answer. He cannot guess. Round starts at 90s with C, no length clues.
+Ben privately chooses CANDLE in 20s; no other client gets suggestions/answer. He cannot guess. 90s begins with C/no length. Ava CASTLE→CA/+10; Cara repeats against CA/+0; Dev CANDY→CAND/+20. Keep compatible drafts; length at45s unless solution-giving.
 
-Ava guesses CASTLE: CA/+10; Cara repeats against CA: accepted/+0. Dev guesses CANDY: CAND/+20. Keep compatible drafts. At 45s elapsed reveal length unless solution-giving.
+Ava solves at50s: announce her, not answer; freeze all public scores/ranks/winning discoveries/prefixes/hints/Monarch earnings, end60s. Cara +2s/Dev +5s solves private; Ava chat only/spoilers blocked.
 
-Ava solves at 50s: announce her, not answer; freeze prefixes/hints/Monarch earnings, close at 60s. Cara solves +2s, Dev +5s; guesses/completion private. Ava chats only; spoilers blocked.
+Settlement: Ava30+100, Cara80, Dev20+60, Ben50. “Ava and Cara shared CASTLE” is evidence, not independent thought/personality. Continue rotation→Coronation/standings/shared victory if tied/rematch. Illustrative; server order decides.
 
-Reveal: Ava 30 discovery+100 completion, Cara 80, Dev 20+60, Ben 50 Monarch points. No 3+-letter bonus here. “Ava and Cara both guessed CASTLE” shows shared evidence, not personality inference. Continue crown offers; Coronation after rotation gives standings/honours/rematch. Illustrative names; server order settles races.
+## Core slice and visual contract
 
-## Smallest playable slice
+QR/link/code/4–10 ready guests/rotations/pass/Abdication/private20s suggestions-rerolls-custom selection. Arrivals wait for boundary; rounds/Coronation/rematch.
 
-QR/link/code lobby, 4–10 ready guests, host transfer/rotation count; crown offers/pass/Abdication, 20-second private suggestions/rerolls/validated custom selection; next round, Coronation/rematch. Mid-round arrivals wait for a boundary.
+Curated secrets separate from broad licensed British/American guess dictionary and metadata/custom words; British interface. Case-insensitive, minimum two letters, compounds/plurals/no cap; proper nouns/brands/phrases/repeats of secrets off, host spelling bypass off. Prefix guesses/consecutive matches/exact solves; STARFISH may expose STAR for secret STAR before length reveal, afterwards longer full match privately rejected. Repeated guesses/no penalties/1s cooldown.
 
-Server English validation: case-insensitive, minimum two letters, compounds/plurals, no length cap; proper nouns/brands/phrases/repeat secrets/bypass off. Locked-prefix guesses, consecutive matches only, exact equality solves; before length reveal STARFISH can expose STAR for secret STAR, afterwards privately reject that longer full match. Repeats/no penalties/1-second cooldown.
+90s play; length at 45s elapsed/final letter at 10s remaining unless known/solution-giving; final clue never extends prefix. First solve freezes prefixes/hints/earnings AND every public score/rank change including winning discoveries; pending points publish together at settlement. End min(original deadline, first solve+10s). Later guesses private; solved players chat only. No indirect score/chat/notification leaks.
 
-90-second rounds, length at 45 seconds elapsed/final letter at 10 seconds remaining unless known/solution-giving; final clue never extends prefix. First solve freezes discoveries/hints/Monarch earnings, ends at min(original deadline, first solve+10s). Further guesses private; solved players chat only.
+10/new prefix letter, +10 for 3+ in one guess including solve; completion 100/80 within 3s/60 through 6s/40 later; Monarch 1/s until first solve/timeout, rounded down once; no farming/double awards. Include unpaid voluntary length reveal and optional private first-solver prediction/+15 at settlement; full bonuses/Decrees/advanced Prophecies/grace deferred.
 
-10/new prefix letter, +10 for 3+ in one guess including solve; completion 100/80 within 3s/60 through 6s/40 later; Monarch 1/second until first solve/timeout, rounded down once. No farming/double awards; completion hidden until reveal.
+Guess/chat/separate drafts/private feedback/text-only/mute/report/removal/recovery/shared guesses, not independent thought.
 
-Combined guess/chat, retained separate drafts/private feedback, spoiler blocking, text-only chat/mute/report/removal, reconnect same seat/score, evidence-based matching summaries.
-
-Defer voluntary hints/paid rates, Decrees, Prophecies, grace, first-only extras, other modes, rich metadata/Lexicon. No fake controls.
-
-## Visual contract
-
-Preserve dotted #111b1a, #202c2b surfaces, #095844 stage, #ffda5b gold, #83edc7 mint/#f3f6e9 text; crown/italic Georgia title, cream offset-shadow tiles/yellow newest, geometric faces across all screens. Persist light/dark, dark default.
-
-Desktop board/left standings/right combined feed; mobile expandable leader/own-rank strip/composer above keyboard. Test 320px/long words/ten names/keyboard; labels/focus/contrast/keyboard access/reduced motion/non-colour cues. No Solo Demo/pause/restart/in-game mode selector.
-
-Houses: house accents, own board/private feed/rival count, collapsible mobile house standings. Both prefixes/totals only after reveal.
+All screens: dotted #111b1a/#202c2b surfaces/#095844 stage/#ffda5b gold/#83edc7 mint/#f3f6e9 text; crown/italic Georgia title/cream offset-shadow tiles/yellow newest/geometric faces. Dark default/optional persisted light. Desktop board/left standings/right feed; mobile expandable leader-own-rank/composer above keyboard. Test320px/long words/ten names/keyboard/focus/contrast/labels/reduced motion. No Solo Demo/pause/restart/in-game mode selector. Houses own private board/feed/rival count; both boards/totals only at reveal.
 
 ## Technical architecture
 
-TanStack Start plus Lovable Cloud database/private realtime proposed. Scaffold after approval; confirm region before Cloud. Verify guest auth: anonymous sessions preferred if supported; otherwise prove secure opaque sessions through authenticated server endpoints/scoped snapshots. No visible registration/browser-stored secrets. 
-
-Separate lifecycle, round engine, validation, scoring ledger, succession, hints/Decrees, predictions, matching and scoped projections. Shared mode policies/versioned rules; Houses one round/two boards.
+TanStack Start/Cloud; verify anonymous auth or secure opaque sessions/scoped endpoints. No client/log secrets. Separate lifecycle/engine/validation/ledger/succession/Decrees/predictions/matching/projections; shared versioned mode policies, Houses one round/two boards.
 
 ```text
 lobby -> selection -> active -> frozen countdown -> reveal
                        +---------- timeout --------^
-reveal -> next crown offer / Coronation -> rematch
+reveal -> next role / Coronation -> rematch
 ```
 
-Store rooms/members/games/rounds/boards/commands/events/scores. Answers/suggestions/predictions/post-solve guesses server-private, not columns on readable rows. Enforce room/host/Monarch/house rights on reads/writes/subscriptions; code is invitation, not credential.
+Private answer/selection/prediction/post-solve stores; room/role/house checks on all reads/writes/subscriptions. Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates command/writes ledger-events. Ties sequence, retries original result, client timestamps ignored.
 
-Idempotent transaction locks round/catches up deadlines/assigns receipt sequence/validates/applies command/writes ledger and sanitised events atomically. Ties use sequence; retries return original result. Receipt is transaction boundary, not client time; test contention.
+Private realtime invalidations/scoped versioned snapshots/server time; missed events/reconnect resync. Rivals counts only, presence advisory. Database deadlines/shared scheduler-command catch-up; no host timer. Earnings use intervals; pending winning points private until settlement.
 
-Private invalidations fetch scoped snapshots/version/server time; gaps/reconnect resync. House membership gates feeds; rivals get counts only. Presence advisory. Database deadlines/browser display; shared scheduler and command catch-up advance without host tab. Earnings use intervals.
+Seats/scores entire match; one writer/stale-command rejection/30s host transfer. Locked round survives disconnect; lost credentials cannot promise cross-device recovery. Future grace evidence: max2/s/server time/prefix version/4s/5 per independent letter once-player-letter, fresh full rate/no evidence no grace; never broadcast/log, discard after use/expiry, verify backups. No initial collection.
 
-Reconnect credentials reclaim seats; one writer/seat/stale-command rejection; host transfers after agreed grace. Locked round survives Monarch loss; credential loss cannot promise cross-device recovery.
+## Timing verification
 
-Future private draft evidence: max 2 checkpoints/s, server time/prefix version, 4s grace, 5/independent letter once/player/letter; fresh full rate, no evidence/no grace. Never broadcast/log; discard after use/expiry. Verify logging/backups/deletion. No phase-1 collection.
+pg_cron/subminute SQL supported, 1s unverified; Jobs/Workflows too coarse. No request/setTimeout referee. After setup approval test shared1s sweep/version/permissions. Proposed target p95≤1s/max≤2s deadline-to-commit under agreed load, zero early transitions/accepted late guesses/double settlement; not vendor guarantee.
 
-## Second-level deadline verification gate
+Close browsers: verify selection/hints/countdown/reveal/returning guest. Test delays/retries/races/disconnects/missed events; deterministic catch-up/one settlement. Log IDs/times only. Failure blocks multiplayer; measured worker alternatives/cost need approval, never minute polling. Extensive1,000+ transitions/five-ten-room load at release.
 
-Cloud docs support pg_cron/SQL database-only subminute jobs, not guaranteed one-second execution here. Standard Jobs/Workflows are too coarse; no open request or setTimeout as referee.
+## Phased roadmap
 
-Verify pg_cron version/permissions; test shared one-second sweep over 1,000+ transitions, idle/concurrent rooms/ten-guest bursts; measure deadline-to-commit. Proposed playtest gate: p95 within 1 second/max 2 seconds under agreed load; zero early transitions, accepted late guesses or duplicate settlements. Target, not vendor guarantee.
+- 1A Feasibility: dictionary/privacy/guest/atomic timer/idle architecture; representative timing/concurrency/recovery/security tests after separately approved Cloud. Document investigation first.
+- 1B Interactive sample-data visuals: lobby/selection/Monarch/game/chat/standings/reconnect/results/house preview, clearly isolated preview, not multiplayer. STOP for visual approval.
+- 1C Lobby/guest/multiplayer: QR/roles/readiness/recovery/private realtime/atomic scheduler; distinct-session tests.
+- 2 Complete core Rotation: four/ten guests, rotations/no-solver/races/host loss/frozen scores/spoilers/mobile/shared guesses.
+- 3 Full Rotation: hints/rates (+0.25/s each, final +0.50, cap2), all core Decrees draw3/choose≤2/one active, impossible replacements/duplicate-info protection/public progress; advanced predictions/grace. Verified metadata only; test privacy/freezes/stacking.
+- 4 Seize: solver succeeds/defence retains/willing Abdication; host rounds/time/target/configurable three-reign cap.
+- 5 Oracle: five familiarity-frequency-spelling bands/verified licensed definition-example-pronunciation-origin/local Lexicon/Adaptive/cooperative ten words; no per-guess AI.
+- 6 Houses: balanced teams/same answer-clock/separate prefixes-feeds/shared countdown/stats/one completion bonus per house to first solver/totals at reveal; normalised uneven discoveries. Test rival access/forged membership.
+- 7 Optional/release: first-only extras/votes/milestone Decrees/honours/map/crests/banners/titles/security-abuse-retention-load-cost review.
 
-Close all browsers; verify selection/hints/countdown/reveal in stored evidence/returning guest. Force delays/retries/races/disconnects/missed broadcasts; require deterministic catch-up/one settlement. Log IDs/times, not secrets/drafts.
+Rule tests prefix/length/scores/cooldown/freezes/races/privacy/succession/deadlines. Secure timing/recovery gates playtest; 1,000+ transitions/five-ten-room load gates release. Untested.
 
-Failure blocks readiness: present measurements/compatible external worker or durable scheduler/costs for approval. Minute polling is not a substitute; portable contracts reduce rewriting, migration still needs security/deployment work.
+## Idle efficiency and cost scenarios
 
-## Phases and verification
+Investigate one shared scheduler armed at first timed game/disarmed after last, lifecycle-locked. Verify permissions/atomic start-stop/crash/restart/pending deadlines. Never stop for disconnections. No idle gameplay polling if feasible. 24h expiry needs on-access enforcement/agreed sparse cleanup; cleanup can delay idle pause. Fewer sweeps≠fewer billed hours.
 
-1. Foundation: guest auth, word rights, private projections, atomic commands, region/scheduler. Exit after timing/cross-room secrecy proofs.
-2. Core Royal Rotation: scope above; QR/code, four/ten distinct sessions, rotations/no-solver timeout/races/reconnect/host loss/hidden scores/spoilers/mobile keyboards/matching summaries.
-3. Full Rotation: verified/computed hints, fractional rates (+0.25/s each, final +0.50, cap 2); all core Decrees, private draw-three/choose-up-to-two/one-active, impossible replacements/duplicate-info protection/public progress; private Prophecies/draft grace. Skip unavailable metadata. Test freezes/privacy/rates/stacking/idempotence.
-4. Seize: solver succeeds, defence retains, willing-player Abdication, rounds/time/target, proposed three-reign cap; test succession/endings.
-5. Oracle: curated five difficulty bands by familiarity/frequency/spelling; licensed verified definition/example/pronunciation/origin; Lexicon/optional Adaptive/cooperative ten words. No generative model per guess.
-6. Houses: balanced two houses, same secret/clock, separate prefixes/private feeds/shared countdown, individual stats, one completion bonus/house to first solver; totals at reveal. Test forged membership/subscriptions; uneven scoring awaits agreement.
-7. Optional: first-only extras, unverified votes, milestone Decrees, honours/map/crests/banners/titles. Security/abuse/retention/load/cost review; publishing separately approved.
+Assume30min/day/room,30-day month: nine guessers×6 guesses/min=1,620; 60 chats+120 system events; 1,800 events×10 recipients=18,000 deliveries, 20,000 requests, 2KB snapshots=0.036GB, ten pageviews. No drafts/AI. Five/ten rows assume same daily duration.
 
-Keep rule tests for prefix/length/scoring/cooldown/freezes/races/privacy/succession/deadlines. Exercise live distinct sessions; report results/limits. Nothing tested yet.
+Tool quotes: realtime .0000125/message, requests .0000015/request, egress .45/GB, pageviews .00152/view. Credits/window=.225+.03+.0162+.0152=.2864/room. Fanout/bytes/retries/meter mapping unmeasured.
 
-## Services, licensing, costs and hosting
+| Scenario | Variable credits/window | Per 30 days | Sweep starts/window |
+|---|---:|---:|---:|
+| No players | 0 gameplay assumed | 0 gameplay only | 0 if disarm verified |
+| One 10-player room/day | .2864 | 8.592 | 1,800 |
+| Five concurrent rooms/day | 1.432 | 42.96 | 1,800 shared |
+| Ten concurrent rooms/day | 2.864 | 85.92 | 1,800 shared |
 
-- Cloud proposed only. Database/realtime/compute/network/scheduling use Run credits; sweeps can keep it active. Docs describe 20 monthly Cloud credits on Free/Pro/Business, then general credits. Measure idle/4/10-player costs; exhaustion can pause gameplay, not pages.
-- Hosting documented free/HTTPS, no latency guarantee; 1,000 server requests/project/10s without paid plan. No long-request dependency. Region locks: confirm Americas/Europe/Asia Pacific.
-- External Supabase separately operated/billed, migration not automatic; worker/scheduler adds costs. None authorised.
-- Verify British-English word redistribution/morphology/metadata licences. Small curated playtest vocabulary needs limited-coverage disclosure. No proprietary scraping/paid dictionary/AI calls.
-- Local QR/drawn crown/faces/tiles; no avatar/voice/chat/media vendor or analytics. Audit library licences/branding; verify provider data-handling claims before adoption.
+ADD compute/storage/other meters. Pico .0774192 credits/hour=55.741824/720h month; Micro 74.304/month. Hypothetical 15 Pico hours=1.161288, NOT forecast: daily play can keep backend active continuously. Database .00085616/GB-hour=.6164352/GB-month. Size/allocation/idle hours/auth/maintenance unknown: no reliable all-in/cash cost. Quotes≠runtime/coverage.
 
-## Unresolved choices, separate from agreed rules
+No Cloud/spending/infrastructure/publish without approval. Cloud consumes credits without purchases; grant not guaranteed coverage; exhaustion may pause game. Hosting documented free/HTTPS, not latency guarantee; region locks/request limits apply. External backend/worker separately billed; migration manual. Verify dictionary/metadata/library licences. No paid dictionary/AI/vendor; local QR/avatars.
 
-Confirm by phase: region/budget/dictionary; all-pass/selection expiry (propose Oracle fallback); host/reconnect/retention (propose 30s grace/24h inactive expiry); honours/ties; phrases/bypass; first-only extras/Prophecy reward; milestone stacking/unverified votes; Seize ending/cap; uneven-house scaling/completion; accountless Lexicon. Optional switches off pending agreement.
+## Confirmed decisions and remaining blockers
 
-Approval covers phases 1–2, retains later roadmap, not paid services/publishing. Confirm region before Cloud; separately approve timing fallback.
+Confirmed: host may be Monarch; all-pass Oracle; expiry random suggested word; 30s host grace; seats/scores entire match; 24h inactive expiry; shared victory; host bypass off; Prophecy15; configurable three-reign default; local Lexicon; normalised uneven discovery; written clues social feedback, never replacing spoiler blocking; first-only extras deferred.
 
-Sources: brief/screenshots; Lovable docs: Cloud, Database, Jobs, Workflows, Authentication, Hosting, Credits and Supabase integration. Guest auth/timing unverified.
+Blockers: guest/privacy proof, 1s scheduler/idle restart, dictionary rights, measured costs/capacity. Live Cloud tests need permission. Later input: region/budget/Cloud; scaling (discovery×smaller-house-size/own-size, completion unscaled); phrases/stacking/votes.
+
+Confirm plan only; WAIT for next implementation prompt. Visual approval gates 1C/2; Cloud/infrastructure/spending/publishing separately approved.
+
+Sources: uploads/docs/cost quotes 25 Dec 2026. Not bills.
