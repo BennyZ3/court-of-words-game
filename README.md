@@ -8,6 +8,7 @@ I have attached screenshots of an existing interactive
 prototype that represents my preferred visual direction.
 
 Please preserve:
+
 - The dark emerald and gold colour palette.
 - The playful royal identity and crown branding.
 - Physical-looking letter tiles with dimensional shadows.
@@ -60,5 +61,29 @@ npm run dev:lan
    Wi-Fi is set to Private in Windows and is not a guest network, which often blocks devices from
    reaching each other.
 
-Rooms live in memory, so stopping the server ends every court. This is a development server: it
-also serves the project's source files, so use it only on a network you trust.
+Courts are saved in `.court/rooms.json`, so a restart carries on where it left off. That file holds
+answers and seat tokens: keep it private. `dev:lan` is a development server that also serves the
+project's source files, so use it only on a network you trust.
+
+## Run it without the development server
+
+```sh
+npm run build:host
+npm run start:host
+```
+
+This builds one ordinary Node server with shared courts included. Set `PORT` (default 3000) and
+`COURT_DATA` (where to save courts) as needed. To play over the internet, run it on any host that
+offers **a single, always-on Node process with a persistent disk**, behind HTTPS. Several copies
+cannot share courts, and the default `npm run build` for Cloudflare offers bot practice only.
+
+## Game modes
+
+All four work with bots and with 4-10 people: Seize the Crown, Royal Rotation, The Royal Oracle and
+Rival Houses. In uneven houses, the larger one's discovery points are scaled to the smaller one's
+size; completion bonuses are not.
+
+## Checks
+
+`npm test`, `npm run lint` and `npx tsc --noEmit`. `npm run dev:preview` shows the sample-screen
+navigator.

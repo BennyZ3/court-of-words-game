@@ -581,3 +581,24 @@
 .shared-honours h3 {
   font-weight: 700;
 }
+@media (max-width: 480px) {
+  .court-app .local-results .rank-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .local-results .rank-row .face {
+    grid-row: span 2;
+  }
+  .local-results .rank-row b {
+    grid-column: 3;
+    grid-row: 1;
+    white-space: nowrap;
+  }
+  .local-results .rank-row small {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-left: 0;
+    text-align: left;
+  }
+}

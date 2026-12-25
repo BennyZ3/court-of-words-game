@@ -54,8 +54,8 @@ export default {
         (import.meta.env.DEV || import.meta.env.MODE === "host") &&
         new URL(request.url).pathname === "/api/local-court"
       ) {
-        const { handleRoom } = await import("./lib/court/store.server");
-        return handleRoom(request);
+        const { handleCourt } = await import("./lib/court/store.server");
+        return handleCourt(request);
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

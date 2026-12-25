@@ -32,13 +32,22 @@ function save() {
     console.error("Courts could not be saved.", error);
   }
 }
-load();
-const timer = setInterval(save, 2000);
-timer.unref?.();
+let timer: ReturnType<typeof setInterval> | undefined;
+/**
+ * Answers a room request, first restoring saved courts. Started here rather than on import:
+ * package.json marks files as free of side effects, so a build drops anything that runs on import.
+ */
+export function handleCourt(request: Request) {
+  if (!timer) {
+    load();
+    timer = setInterval(save, 2000);
+    timer.unref?.();
+  }
+  return handleRoom(request);
+}
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
+    if (!timer) return;
     clearInterval(timer);
     save();
   });
-
-export { handleRoom };

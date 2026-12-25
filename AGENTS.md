@@ -30,6 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Court architecture
-- Keep replaceable visual sample data and local reducers in src/lib/court; never treat the frontend preview as authoritative multiplayer.
+- Rules live in src/lib/court/engine.ts, shared by bot practice and by src/lib/court/rooms.server.ts, the authority for real courts. Never let a browser referee, and never put secrets, drafts or rival-house data in a view.
 - Use src/components/court for reusable game UI; the existing index route owns optional URL preview state.
-- No Cloud, infrastructure, spending or publishing until explicitly approved; current milestone ends at visual approval.
+- No Cloud, infrastructure, spending or publishing until explicitly approved.
