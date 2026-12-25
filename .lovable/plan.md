@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core social loop first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No app source/code/services yet. Prioritise timing/privacy/sync/mobile usability. British English; 4–10 browser guests, no install/visible registration.
+Core first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No code/services yet. Prioritise timing/privacy/sync/mobile usability. British English; 4–10 browser guests, no install/visible registration.
 
 ## Four strangers play Royal Rotation
 
