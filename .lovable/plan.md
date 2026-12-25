@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core first; retain advanced roadmap. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/sync/mobile first. British English; 4–10 browser guests, no install/visible registration.
+Core first/advanced roadmap retained. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/sync/mobile first. British English/4–10 browser guests/no install-registration.
 
 ## Four strangers finish Royal Rotation
 
@@ -79,7 +79,7 @@ Tool quotes: realtime .0000125/message, requests .0000015/request, egress .45/GB
 | Five concurrent rooms/day | 1.432 | 42.96 | 1,800 shared |
 | Ten concurrent rooms/day | 2.864 | 85.92 | 1,800 shared |
 
-ADD compute/storage/other meters. Pico .0774192 credits/hour=55.741824/720h month; Micro 74.304/month. Hypothetical 15 Pico hours=1.161288, NOT forecast: daily play can keep backend active continuously. Database .00085616/GB-hour=.6164352/GB-month. Size/allocation/idle hours/auth/maintenance unknown: no reliable all-in/cash cost. Quotes not runtime/coverage evidence.
+ADD compute/storage/other meters. Pico .0774192 credits/hour=55.741824/720h month; Micro 74.304/month. Hypothetical 15 Pico hours=1.161288, NOT forecast: daily play can keep backend active continuously. Database .00085616/GB-hour=.6164352/GB-month. Size/allocation/idle hours/auth/maintenance unknown: no reliable all-in/cash cost. Quotes≠runtime/coverage.
 
 No Cloud/spending/infrastructure/publish without approval. Cloud consumes credits without purchases; grant not guaranteed coverage; exhaustion may pause game. Hosting documented free/HTTPS, not latency guarantee; region locks/request limits apply. External backend/worker separately billed; migration manual. Verify dictionary/metadata/library licences. No paid dictionary/AI/vendor; local QR/avatars.
 
@@ -87,7 +87,7 @@ No Cloud/spending/infrastructure/publish without approval. Cloud consumes credit
 
 Confirmed: host may be Monarch; all-pass Oracle; expiry random suggested word; 30s host grace; seats/scores entire match; 24h inactive expiry; shared victory; host bypass off; Prophecy15; configurable three-reign default; local Lexicon; normalised uneven discovery; written clues social feedback, never replacing spoiler blocking; first-only extras deferred.
 
-Blockers: guest/privacy proof, 1s scheduler/idle restart, dictionary rights, measured costs/capacity. Live Cloud tests need permission. User input later: region/budget/Cloud approval, normalisation formula (propose discovery×smaller-house-size/own-size, completion unscaled), phrases/milestone stacking/vote rules.
+Blockers: guest/privacy proof, 1s scheduler/idle restart, dictionary rights, measured costs/capacity. Live Cloud tests need permission. Later input: region/budget/Cloud; scaling (discovery×smaller-house-size/own-size, completion unscaled); phrases/stacking/votes.
 
 Confirm plan only; WAIT for next implementation prompt. Visual approval gates 1C/2; Cloud/infrastructure/spending/publishing separately approved.
 
