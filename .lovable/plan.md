@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core first; retain advanced roadmap. Brief overrides demo/screenshots define identity. No code/services; confirmation does not start implementation. Timing/privacy/sync/mobile first. British English; 4–10 browser guests, no install/visible registration.
+Core first; retain advanced roadmap. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/sync/mobile first. British English; 4–10 browser guests, no install/visible registration.
 
 ## Four strangers finish Royal Rotation
 
@@ -62,15 +62,15 @@ Close browsers: verify selection/hints/countdown/reveal/returning guest. Test de
 - 6 Houses: balanced teams/same answer-clock/separate prefixes-feeds/shared countdown/stats/one completion bonus per house to first solver/totals at reveal; normalised uneven discoveries. Test rival access/forged membership.
 - 7 Optional/release: first-only extras/votes/milestone Decrees/honours/map/crests/banners/titles/security-abuse-retention-load-cost review.
 
-Rule tests prefix/length/scores/cooldown/freezes/races/privacy/succession/deadlines. Representative secure timing/recovery gates playtest; extensive 1,000+ transitions/five-ten-room load gates release. Nothing tested yet.
+Rule tests prefix/length/scores/cooldown/freezes/races/privacy/succession/deadlines. Secure timing/recovery gates playtest; 1,000+ transitions/five-ten-room load gates release. Untested.
 
 ## Idle efficiency and cost scenarios
 
 Investigate one shared scheduler armed at first timed game/disarmed after last, lifecycle-locked. Verify permissions/atomic start-stop/crash/restart/pending deadlines. Never stop for disconnections. No idle gameplay polling if feasible. 24h expiry needs on-access enforcement/agreed sparse cleanup; cleanup can delay idle pause. Fewer sweeps≠fewer billed hours.
 
-Hypothetical 30min/day/room, 30-day month: nine guessers×6 guesses/min=1,620; 60 chats+120 system events; 1,800 events×10 recipients=18,000 deliveries, 20,000 requests, 2KB snapshots=0.036GB, ten pageviews. No drafts/AI. Five/ten rows assume same daily duration.
+Assume30min/day/room,30-day month: nine guessers×6 guesses/min=1,620; 60 chats+120 system events; 1,800 events×10 recipients=18,000 deliveries, 20,000 requests, 2KB snapshots=0.036GB, ten pageviews. No drafts/AI. Five/ten rows assume same daily duration.
 
-Tool quotes: realtime .0000125/message, requests .0000015/request, egress .45/GB, pageviews .00152/view. Credits/window=.225+.03+.0162+.0152=.2864/room. Fanout/bytes/retries/presence/meter mapping unmeasured.
+Tool quotes: realtime .0000125/message, requests .0000015/request, egress .45/GB, pageviews .00152/view. Credits/window=.225+.03+.0162+.0152=.2864/room. Fanout/bytes/retries/meter mapping unmeasured.
 
 | Scenario | Variable credits/window | Per 30 days | Sweep starts/window |
 |---|---:|---:|---:|
@@ -81,7 +81,7 @@ Tool quotes: realtime .0000125/message, requests .0000015/request, egress .45/GB
 
 ADD compute/storage/other meters. Pico .0774192 credits/hour=55.741824/720h month; Micro 74.304/month. Hypothetical 15 Pico hours=1.161288, NOT forecast: daily play can keep backend active continuously. Database .00085616/GB-hour=.6164352/GB-month. Size/allocation/idle hours/auth/maintenance unknown: no reliable all-in/cash cost. Quotes not runtime/coverage evidence.
 
-No Cloud/spending/infrastructure/publish without approval. Cloud consumes credits without purchases; grant not guaranteed coverage; exhaustion may pause game. Hosting documented free/HTTPS, not latency guarantee; region locks/request limits apply. External backend/worker separately billed; migration manual. Verify dictionary/metadata/library licences. No paid dictionary/AI/analytics/media/chat vendor; QR local/avatars drawn.
+No Cloud/spending/infrastructure/publish without approval. Cloud consumes credits without purchases; grant not guaranteed coverage; exhaustion may pause game. Hosting documented free/HTTPS, not latency guarantee; region locks/request limits apply. External backend/worker separately billed; migration manual. Verify dictionary/metadata/library licences. No paid dictionary/AI/vendor; local QR/avatars.
 
 ## Confirmed decisions and remaining blockers
 
@@ -91,4 +91,4 @@ Blockers: guest/privacy proof, 1s scheduler/idle restart, dictionary rights, mea
 
 Confirm plan only; WAIT for next implementation prompt. Visual approval gates 1C/2; Cloud/infrastructure/spending/publishing separately approved.
 
-Sources: uploads; Lovable docs; cost-tool quotes 25 December 2026. Conditional estimates, not bills.
+Sources: uploads/Lovable docs/cost quotes 25 Dec 2026. Estimates, not bills.
