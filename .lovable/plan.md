@@ -2,33 +2,31 @@
 
 ## Agreed scope
 
-Core first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No code/services yet; plan confirmation does not start implementation. Prioritise timing/privacy/sync/mobile usability. British English; 4–10 browser guests, no install/visible registration.
+Core first; retain advanced mechanics. Uploaded brief overrides demo; four screenshots define identity. No code/services yet; plan confirmation does not start implementation. Timing/privacy/sync/mobile first. British English; 4–10 browser guests, no install/visible registration.
 
-## Four strangers play Royal Rotation
+## Four strangers finish Royal Rotation
 
-Ava hosts; Ben, Cara and Dev scan her QR (code/link available), choose faces/names and ready up. Host and Monarch are separate roles but may be the same person. Rotation offers all four the crown; passes allowed.
+Ava hosts; Ben/Cara/Dev join her QR (code/link alternative), choose names/faces and ready up. Host may also be Monarch. Rotation offers everyone crown/pass.
 
-Ben privately selects CANDLE within 20s; no other client gets suggestions/answer. He cannot guess. Round starts at 90s with C, no length clues.
+Ben privately chooses CANDLE in 20s; no other client gets suggestions/answer. He cannot guess. 90s begins with C/no length. Ava CASTLE→CA/+10; Cara repeats against CA/+0; Dev CANDY→CAND/+20. Keep compatible drafts; length at45s unless solution-giving.
 
-Ava guesses CASTLE: CA/+10; Cara repeats against CA: accepted/+0. Dev guesses CANDY: CAND/+20. Keep compatible drafts. At 45s elapsed reveal length unless solution-giving.
+Ava solves at50s: announce her, not answer; freeze all public scores/ranks/winning discoveries/prefixes/hints/Monarch earnings, end60s. Cara +2s/Dev +5s solves private; Ava chat only/spoilers blocked.
 
-Ava solves at 50s: announce her, not answer; freeze prefixes/hints/Monarch earnings AND all public scores/standings, including her winning discoveries; close at 60s. Cara solves +2s, Dev +5s; guesses/completion private. Ava chats only; spoilers blocked.
-
-Reveal: Ava 30 discovery+100 completion, Cara 80, Dev 20+60, Ben 50 Monarch points. No 3+-letter bonus here. “Ava and Cara both guessed CASTLE” shows shared evidence, not personality inference. Continue crown offers; Coronation after rotation gives standings/honours/rematch. Illustrative names; server order settles races.
+Settlement: Ava30+100, Cara80, Dev20+60, Ben50. “Ava and Cara shared CASTLE” is evidence, not independent thought/personality. Continue rotation→Coronation/standings/shared victory if tied/rematch. Illustrative players; server order settles races.
 
 ## Core slice and visual contract
 
-QR/link/code lobby/4–10 ready guests/rotations; pass/Abdication, private 20s selection, validated suggestions/rerolls/custom words. Mid-round arrivals wait; next round/Coronation/rematch.
+QR/link/code/4–10 ready guests/rotations/pass/Abdication/private20s suggestions-rerolls-custom selection. Arrivals wait for boundary; rounds/Coronation/rematch.
 
-Curated secret pool separate from broad licensed British/American guess dictionary; British interface. Metadata/definitions/custom room words separate. Case-insensitive, minimum two letters, compounds/plurals/no cap; proper nouns/brands/phrases/repeats of secrets off, host spelling bypass off. Prefix guesses/consecutive matches/exact solves; STARFISH may expose STAR for secret STAR before length reveal, afterwards longer full match privately rejected. Repeated guesses/no penalties/1s cooldown.
+Curated secrets separate from broad licensed British/American guess dictionary and metadata/custom words; British interface. Case-insensitive, minimum two letters, compounds/plurals/no cap; proper nouns/brands/phrases/repeats of secrets off, host spelling bypass off. Prefix guesses/consecutive matches/exact solves; STARFISH may expose STAR for secret STAR before length reveal, afterwards longer full match privately rejected. Repeated guesses/no penalties/1s cooldown.
 
-90s play; length at 45s elapsed/final letter at 10s remaining unless known/solution-giving; final clue never extends prefix. First solve freezes prefixes/hints/earnings AND every public score/rank change including winning discoveries; pending points publish together at settlement. End min(original deadline, first solve+10s). Later guesses private; solved players chat only. Block indirect leaks in scores/chat/notifications.
+90s play; length at 45s elapsed/final letter at 10s remaining unless known/solution-giving; final clue never extends prefix. First solve freezes prefixes/hints/earnings AND every public score/rank change including winning discoveries; pending points publish together at settlement. End min(original deadline, first solve+10s). Later guesses private; solved players chat only. No indirect score/chat/notification leaks.
 
 10/new prefix letter, +10 for 3+ in one guess including solve; completion 100/80 within 3s/60 through 6s/40 later; Monarch 1/s until first solve/timeout, rounded down once; no farming/double awards. Include unpaid voluntary length reveal and optional private first-solver prediction/+15 at settlement; full bonuses/Decrees/advanced Prophecies/grace deferred.
 
-Combined guess/chat, separate retained drafts/private feedback, text-only chat/mute/report/removal, same-seat recovery, shared-guess summaries—not independent thought until evidence exists.
+Guess/chat/separate drafts/private feedback/text-only/mute/report/removal/recovery/shared guesses, not independent thought.
 
-Screenshots across all screens: dotted #111b1a/#202c2b surfaces/#095844 stage/#ffda5b gold/#83edc7 mint/#f3f6e9 text; crown/italic Georgia title/cream offset-shadow tiles/yellow newest/geometric faces. Dark default/optional persisted light. Desktop board/left standings/right feed; mobile expandable leader-own-rank/composer above keyboard. Test 320px/long words/ten names/keyboard/focus/contrast/labels/reduced motion. No Solo Demo/pause/restart/in-game mode selector. Houses own private board/feed/rival count; both boards/totals only at reveal.
+All screens: dotted #111b1a/#202c2b surfaces/#095844 stage/#ffda5b gold/#83edc7 mint/#f3f6e9 text; crown/italic Georgia title/cream offset-shadow tiles/yellow newest/geometric faces. Dark default/optional persisted light. Desktop board/left standings/right feed; mobile expandable leader-own-rank/composer above keyboard. Test320px/long words/ten names/keyboard/focus/contrast/labels/reduced motion. No Solo Demo/pause/restart/in-game mode selector. Houses own private board/feed/rival count; both boards/totals only at reveal.
 
 ## Technical architecture
 
