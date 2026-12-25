@@ -2,7 +2,7 @@
 
 ## Agreed scope
 
-Core first/advanced roadmap retained. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/sync/mobile first. British English/4–10 browser guests/no install-registration.
+Core first/advanced roadmap retained. Brief overrides demo/screenshots define identity. No code/services; confirmation≠implementation. Timing/privacy/mobile first. British English/4–10 browser guests/no install-registration.
 
 ## Four strangers finish Royal Rotation
 
@@ -12,7 +12,7 @@ Ben privately chooses CANDLE in 20s; no other client gets suggestions/answer. He
 
 Ava solves at50s: announce her, not answer; freeze all public scores/ranks/winning discoveries/prefixes/hints/Monarch earnings, end60s. Cara +2s/Dev +5s solves private; Ava chat only/spoilers blocked.
 
-Settlement: Ava30+100, Cara80, Dev20+60, Ben50. “Ava and Cara shared CASTLE” is evidence, not independent thought/personality. Continue rotation→Coronation/standings/shared victory if tied/rematch. Illustrative players; server order settles races.
+Settlement: Ava30+100, Cara80, Dev20+60, Ben50. “Ava and Cara shared CASTLE” is evidence, not independent thought/personality. Continue rotation→Coronation/standings/shared victory if tied/rematch. Illustrative; server order decides.
 
 ## Core slice and visual contract
 
@@ -91,4 +91,4 @@ Blockers: guest/privacy proof, 1s scheduler/idle restart, dictionary rights, mea
 
 Confirm plan only; WAIT for next implementation prompt. Visual approval gates 1C/2; Cloud/infrastructure/spending/publishing separately approved.
 
-Sources: uploads/Lovable docs/cost quotes 25 Dec 2026. Estimates, not bills.
+Sources: uploads/docs/cost quotes 25 Dec 2026. Not bills.
