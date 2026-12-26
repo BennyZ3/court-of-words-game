@@ -151,6 +151,8 @@ export type SampleRound = {
   /** Colour clues: letters found in place anywhere in the word, and those found last. */
   placed?: number[];
   fresh?: number[];
+  /** When this board last gained a letter. */
+  stirred?: number;
 };
 /** Colours a guess letter by letter: c is in place, m is elsewhere in the word, a is absent. */
 export function colourGuess(guess: string, secret: string) {
@@ -164,11 +166,12 @@ export function colourGuess(guess: string, secret: string) {
     return "m";
   }).join("");
 }
-export function submitSample(round: SampleRound, raw: string) {
+/** `free` lifts the rule that a guess opens with the letters shown. */
+export function submitSample(round: SampleRound, raw: string, free = false) {
   const guess = raw.trim().toUpperCase();
   if (guess.length < 2)
     return { round, error: "Your guess needs at least two letters.", points: 0, solved: false };
-  if (!guess.startsWith(round.prefix))
+  if (!free && !guess.startsWith(round.prefix))
     return { round, error: `Start your guess with ${round.prefix}.`, points: 0, solved: false };
   if (round.lengthKnown && guess.length > round.secret.length && guess.startsWith(round.secret))
     return {
@@ -194,4 +197,21 @@ export function submitSample(round: SampleRound, raw: string) {
     solved,
     error: "",
   };
+}
+
+/** Edits needed to turn one word into another, counting a swapped pair as one. */
+export function distance(left: string, right: string) {
+  if (Math.abs(left.length - right.length) > 2) return 3;
+  const rows = [Array.from({ length: right.length + 1 }, (_, index) => index)];
+  for (let i = 1; i <= left.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= right.length; j++) {
+      const change = Number(left[i - 1] !== right[j - 1]);
+      row[j] = Math.min(rows[i - 1]![j]! + 1, row[j - 1]! + 1, rows[i - 1]![j - 1]! + change);
+      if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1])
+        row[j] = Math.min(row[j]!, rows[i - 2]![j - 2]! + 1);
+    }
+    rows.push(row);
+  }
+  return rows[left.length]![right.length]!;
 }

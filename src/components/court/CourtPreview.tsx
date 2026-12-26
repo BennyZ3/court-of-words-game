@@ -31,20 +31,16 @@ import {
   houses,
   roundChoices,
   selectionSeconds,
+  type Assists,
   type Settings,
 } from "@/lib/court/engine";
 import { defaultLevel, levels, shuffle } from "@/lib/court/words";
-import {
-  difficultyHelp,
-  modeHelp,
-  colourCluesHelp,
-  suggestionHelp,
-  summary,
-} from "@/lib/court/hints";
+import { difficultyHelp, modeHelp, suggestionHelp, summary } from "@/lib/court/hints";
 import { readySound } from "@/lib/court/sound";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 /** Shared courts need a server to referee: development, `build:host` or `build:cloud`. */
 const canShare = import.meta.env.DEV || ["host", "cloud"].includes(import.meta.env.MODE);
+import { AssistOptions } from "./Assistance";
 import { HowToPlay } from "./HowToPlay";
 const LocalMatch = lazy(() => import("./LocalMatch"));
 const SharedCourt = lazy(() => import("./SharedCourt"));
@@ -678,7 +674,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
   const [house, setHouse] = useState("Jade");
   const [level, setLevel] = useState(String(defaultLevel));
   const [bypass, setBypass] = useState(false);
-  const [colourClues, setColourClues] = useState(false);
+  const [assists, setAssists] = useState<Assists>({});
   return (
     <>
       <div className="page-heading">
@@ -851,15 +847,10 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
               />{" "}
               Allow secret words outside the dictionary
             </label>
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={colourClues}
-                onChange={(e) => setColourClues(e.target.checked)}
-              />{" "}
-              Colour clues
-            </label>
-            <p className="settings-description">{colourCluesHelp}</p>
+            <AssistOptions
+              chosen={assists}
+              onChange={(change) => setAssists((now) => ({ ...now, ...change }))}
+            />
             <Btn
               disabled={!ready || (mode === "Rival Houses" && teammates.length !== 2)}
               onClick={() =>
@@ -870,7 +861,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                   teammates,
                   level: Number(level),
                   bypass,
-                  colourClues,
+                  assists,
                 })
               }
             >

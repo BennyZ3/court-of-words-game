@@ -102,7 +102,8 @@ same thing on this computer.
 All four work with bots and with 2-10 people: Seize the Crown, Royal Rotation, The Royal Oracle and
 Rival Houses. The host can add bots to a shared court, in the lobby or mid-match. A house scores the sum of its players' points, whatever its size.
 
-Colour clues are optional in every mode: letters guessed in the right place turn over anywhere on the
+Guesser assistance is optional in every mode: colour clues, a letter tracker, guessing any word, rescue
+letters, an opening category and a "so close" nudge. The tracker and any-word guesses need colour clues: letters guessed in the right place turn over anywhere on the
 board, and each guess is coloured letter by letter.
 
 ## Checks

@@ -1,4 +1,4 @@
-import { minPlayers, type modes } from "./engine";
+import { minPlayers, rescueAfter, type Assist, type modes } from "./engine";
 import type { RoomView } from "./rooms.server";
 
 /** The game in a sentence, for people who have never seen it. */
@@ -19,8 +19,28 @@ export const difficultyHelp =
   "Familiar means everyday words. Each step up is rarer, all the way to Expert.";
 export const suggestionHelp =
   "Sets how rare the suggested words are. Whoever wears the crown can still type their own.";
-export const colourCluesHelp =
-  "Colours every letter guessed: green is in the right place, gold is in the word but elsewhere, grey isn’t in it. Green letters turn over on the board wherever they are, so words fall faster.";
+/** What each kind of help for guessers is called, and does. */
+export const assistHelp: Record<Assist, [name: string, effect: string]> = {
+  colourClues: [
+    "Colour clues",
+    "Colours every letter guessed: green is in the right place, gold is in the word but elsewhere, grey isn’t in it. Green letters turn over wherever they are.",
+  ],
+  tracker: [
+    "Letter tracker",
+    "Keeps a list above the guess box of gold letters still to place and grey ones ruled out.",
+  ],
+  anyWord: ["Guess any word", "Guesses no longer have to begin with the letters shown."],
+  rescue: [
+    "Rescue letter",
+    `Turns over a letter for free after ${rescueAfter} seconds without a new one.`,
+  ],
+  category: [
+    "Opening category",
+    "Shows the word’s category from the start, if it has one. Replaces the In Plain Sight decree.",
+  ],
+  nudge: ["So close!", "Privately tells you when your guess is one letter away from the answer."],
+};
+export const nudge = "So close! One letter away.";
 export const bypassHelp =
   "Lets whoever wears the crown use names and inside jokes. Guessers aren’t told, so warn them first.";
 

@@ -5,10 +5,13 @@ import {
   canPlay,
   playCard,
   lettersFound,
+  decrees,
   type Round,
   type Card,
 } from "./engine";
+import type { Assists } from "./engine";
 import type { Found } from "./lookup";
+import { distance } from "./sample";
 import { collections, levels } from "./word-list";
 export { levels };
 const every = collections.flat();
@@ -28,22 +31,6 @@ const lookalikes: Record<string, string> = {
   "@": "A",
   $: "S",
 };
-/** Edits needed to turn one word into another, counting a swapped pair as one. */
-function distance(left: string, right: string) {
-  if (Math.abs(left.length - right.length) > 2) return 3;
-  const rows = [Array.from({ length: right.length + 1 }, (_, index) => index)];
-  for (let i = 1; i <= left.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= right.length; j++) {
-      const change = Number(left[i - 1] !== right[j - 1]);
-      row[j] = Math.min(rows[i - 1]![j]! + 1, row[j - 1]! + 1, rows[i - 1]![j - 1]! + change);
-      if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1])
-        row[j] = Math.min(row[j]!, rows[i - 2]![j - 2]! + 1);
-    }
-    rows.push(row);
-  }
-  return rows[left.length]![right.length]!;
-}
 /**
  * Whether a chat message gives the answer away. `fuzzy` also catches misspellings: use it only for
  * people who already know the answer, or a refusal would tell a guesser they are close.
@@ -96,6 +83,11 @@ export function shuffle<T>(list: T[]) {
   }
   return copy;
 }
+/** The Decrees for a turn, without the category card when everyone sees the category anyway. */
+export const newDeck = (assists: Assists = {}) =>
+  shuffle(Object.keys(decrees) as Card[]).filter(
+    (card) => card !== "category" || !assists.category,
+  );
 /** Three unused words, falling back to other levels and then to repeats rather than running dry. */
 export function draw(level: number, used: string[]) {
   const pool = collections[level]!;

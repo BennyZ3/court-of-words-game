@@ -13,6 +13,7 @@ import {
   defaultLevel,
   definitions,
   levels,
+  newDeck,
   shuffle,
   spoils,
 } from "./words";
@@ -23,7 +24,12 @@ import {
   tick,
   selectionSeconds,
   decrees,
+  assists,
+  helps,
+  letterNotes,
   lettersFound,
+  openingCategory,
+  shows,
   houses,
   houseEarnings,
   minPlayers,
@@ -33,6 +39,8 @@ import {
   playCard,
   canPlay,
   side,
+  type Assist,
+  type Assists,
   type Card,
   type DraftEvidence,
   type Round,
@@ -88,7 +96,14 @@ const command = z.object({
     .max(levels.length - 1)
     .optional(),
   bypass: z.boolean().optional(),
-  colourClues: z.boolean().optional(),
+  assists: z
+    .object(
+      Object.fromEntries(assists.map((name) => [name, z.boolean().optional()])) as Record<
+        Assist,
+        z.ZodOptional<z.ZodBoolean>
+      >,
+    )
+    .optional(),
   houses: z.array(z.string()).length(2).optional(),
   /** A guess still being typed. Only ever used to time-stamp it, never shown or saved. */
   draft: z.string().max(64).optional(),
@@ -130,7 +145,7 @@ type Room = {
   level: number;
   bypass: boolean;
   /** Missing from courts saved before it existed. */
-  colourClues?: boolean;
+  assists?: Assists;
   houses: string[];
   /** Secrets already played, kept across rematches. */
   used: string[];
@@ -169,7 +184,7 @@ function open(room: Room, game: Game, monarch: string, now: number) {
   game.lookups = {};
   game.started = now;
   game.round = null;
-  game.deck = shuffle(Object.keys(decrees) as Card[]);
+  game.deck = newDeck(room.assists);
   if (!monarch) lock(room, game, game.options[0]!, now);
 }
 function fromQueue(room: Room, game: Game, now: number) {
@@ -238,7 +253,7 @@ function lock(
     prediction,
     cards,
     clues,
-    !!room.colourClues,
+    room.assists,
   );
   game.round.houseNames = room.houses.map((house) => `House ${house}`);
   room.used.push(word);
@@ -361,18 +376,16 @@ function gameView(room: Room, seat: Seat, now: number) {
               ...(board.placed ?? []).map((index) => index + 1),
             ),
           ),
-      (letter, index) =>
-        index < board.prefix.length ||
-        index === round.randomIndex ||
-        board.placed?.includes(index) ||
-        (round.last && index === round.secret.length - 1)
-          ? letter
-          : "_",
+      (letter, index) => (shows(round, board, index) ? letter : "_"),
     ).join(""),
     secret: mine ? round.secret : undefined,
     watching,
     solved: !watching && round.awards[seat.id]!.solvedAt !== null,
     lengthKnown: board.lengthKnown,
+    anyWord: helps(round.assists, "anyWord"),
+    near: !!round.awards[seat.id]?.near,
+    notes: letterNotes(round, team),
+    category: openingCategory(round),
     cards: mine
       ? round.cards.map((card) => ({
           card,
@@ -463,7 +476,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     roundChoices: roundChoices(room.mode),
     level: room.level,
     bypass: room.bypass,
-    colourClues: !!room.colourClues,
+    assists: room.assists ?? {},
     houses: room.houses,
     members,
     game: gameView(room, seat, now),
@@ -551,7 +564,7 @@ function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
     }
     if (request.level !== undefined) room.level = request.level;
     if (request.bypass !== undefined) room.bypass = request.bypass;
-    if (request.colourClues !== undefined) room.colourClues = request.colourClues;
+    if (request.assists) room.assists = { ...room.assists, ...request.assists };
     if (request.houses) {
       const [left, right] = request.houses;
       if (left === right || ![left, right].every((name) => houses.includes(name!)))
@@ -792,6 +805,11 @@ export function importRooms(json: string, now = Date.now()) {
   for (const saved of data.rooms) {
     if (rooms.has(saved.code) || now - saved.updated >= lifetime) continue;
     const room: Room = { ...saved, seats: new Map(saved.seats) };
+    // Colour clues were once a setting of their own.
+    if ((saved as { colourClues?: boolean }).colourClues && !room.assists)
+      room.assists = { colourClues: true };
+    const round = room.game?.round as (Round & { colourClues?: boolean }) | null | undefined;
+    if (round) round.assists ??= { colourClues: !!round.colourClues };
     for (const seat of room.seats.values()) seat.seen = now;
     if (room.game) room.game.started += now - data.saved;
     rooms.set(room.code, room);

@@ -3,12 +3,13 @@ import { Crown, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import { decrees, total } from "@/lib/court/engine";
 import { deal, definitions } from "@/lib/court/words";
-import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
+import { guessFeedback, nudge, hasGuessed, rememberGuess } from "@/lib/court/hints";
 import { Avatar, type Mood } from "./Avatar";
 import { Btn, Tiles } from "./CourtPreview";
 import { CourtMenu, type Send as SendAction } from "./CourtMenu";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { DiscoverySound } from "./DiscoverySound";
+import { LetterNotes } from "./Assistance";
 import { GuessWord } from "./GuessWord";
 import { Honours } from "./Honours";
 import { HowToPlay } from "./HowToPlay";
@@ -319,7 +320,8 @@ function Play({
   const chatOnly = mine || game.solved || game.watching;
   const chatting = writing || chatOnly;
   // Keep exactly what was typed: changing the case mid-word upsets some phone keyboards.
-  const outdated = !!text && !text.toUpperCase().startsWith(game.prefix);
+  const opening = game.anyWord ? "" : game.prefix;
+  const outdated = !!text && !text.toUpperCase().startsWith(opening);
   const teams = game.rivalLetters !== null;
   const house = view.members.find((member) => member.id === view.me)?.house ?? 0;
   const position = game.scores.findIndex((player) => player.id === view.me);
@@ -345,10 +347,10 @@ function Play({
         if (ok) setChat((current) => (current === chat ? "" : current));
       });
     } else
-      void send("guess", { text: text || game.prefix, draft: text }).then((ok) => {
+      void send("guess", { text: text || opening, draft: text }).then((ok) => {
         if (!ok) return;
         setText((current) => (current === text ? "" : current));
-        setSent((text || game.prefix).trim().toUpperCase());
+        setSent((text || opening).trim().toUpperCase());
         setPractised(true);
         rememberGuess();
       });
@@ -360,13 +362,15 @@ function Play({
     : undefined;
   const hint = chatting
     ? ""
-    : result
-      ? guessFeedback(result.found ?? 0, result.points)
-      : sent && game.first
-        ? "Not the word. Try again!"
-        : practised
-          ? ""
-          : `Type any word starting with ${game.prefix}, then send it.`;
+    : sent && game.near
+      ? nudge
+      : result
+        ? guessFeedback(result.found ?? 0, result.points)
+        : sent && game.first
+          ? "Not the word. Try again!"
+          : practised
+            ? ""
+            : `Type any word${game.anyWord ? "" : ` starting with ${game.prefix}`}, then send it.`;
   const label = game.watching
     ? "WATCHING · YOU PLAY NEXT ROUND"
     : game.solved
@@ -421,6 +425,7 @@ function Play({
               : game.lengthKnown
                 ? count(game.tiles.length, "letter")
                 : "Hidden length"}
+            {game.category && ` · ${game.category}`}
             {game.vowels !== null && ` · ${count(game.vowels, "vowel")}`}
           </span>
           {teams && (
@@ -534,6 +539,7 @@ function Play({
             })}
           </div>
           <div className="composer-area">
+            {game.notes && !chatOnly && <LetterNotes notes={game.notes} />}
             {(notice || hint) && (
               <p className="composer-feedback" role="status">
                 {notice || hint}
@@ -584,7 +590,8 @@ function Play({
                   spellCheck={chatting}
                   enterKeyHint="send"
                   maxLength={chatting ? 256 : 64}
-                  value={chatting ? chat : text || game.prefix}
+                  value={chatting ? chat : text || opening}
+                  placeholder={chatting ? undefined : "Any word"}
                   onChange={(event) => {
                     setSent("");
                     if (chatting) setChat(event.target.value);

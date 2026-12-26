@@ -1,4 +1,4 @@
-import { colourGuess, submitSample, type Player, type SampleRound } from "./sample";
+import { colourGuess, distance, submitSample, type Player, type SampleRound } from "./sample";
 
 export const modes = [
   "Royal Rotation",
@@ -89,12 +89,29 @@ export const decrees = {
   },
 };
 export type Card = keyof typeof decrees;
+/** Optional help for guessers, each switched on by the host. */
+export const assists = [
+  "colourClues",
+  "tracker",
+  "anyWord",
+  "rescue",
+  "category",
+  "nudge",
+] as const;
+export type Assist = (typeof assists)[number];
+export type Assists = { [Name in Assist]?: boolean | undefined };
+export const needsColourClues = (name: Assist) => name === "tracker" || name === "anyWord";
+/** Whether an option is on, along with anything it depends on. */
+export const helps = (chosen: Assists | undefined, name: Assist) =>
+  !!chosen?.[name] && (!needsColourClues(name) || !!chosen.colourClues);
+/** Seconds without a new letter before one is turned over for free. */
+export const rescueAfter = 25;
 export type Settings = {
   mode: string;
   /** One of the round choices for the mode. */
   rounds: number;
   bypass: boolean;
-  colourClues: boolean;
+  assists: Assists;
   house: string;
   teammates: string[];
   level: number;
@@ -118,6 +135,8 @@ type Award = {
   solvedAt: number | null;
   guesses: number;
   discovered: number;
+  /** Whether the latest guess was a letter away. Only that player is told. */
+  near?: boolean;
 };
 const emptyAward = (): Award => ({
   letters: 0,
@@ -136,7 +155,7 @@ export function createRound(
   prophecy = "",
   cards: Card[] = [],
   clues: Partial<Record<"category" | "definition", string>> = {},
-  colourClues = false,
+  assists: Assists = {},
 ) {
   const board = (): SampleRound => ({
     secret,
@@ -144,12 +163,12 @@ export function createRound(
     lengthKnown: false,
     frozen: false,
     pendingPoints: 0,
-    ...(colourClues && { placed: [], fresh: [0] }),
+    ...(assists.colourClues && { placed: [], fresh: [0] }),
   });
   return {
     secret,
     monarch,
-    colourClues,
+    assists,
     teams: teammates !== false,
     teammates: teammates || [],
     prophecy,
@@ -194,18 +213,44 @@ function extend(board: SampleRound, fresh: number[]) {
   while (board.placed.includes(board.prefix.length))
     board.prefix = board.secret.slice(0, board.prefix.length + 1);
 }
-function hiddenPositions(round: Round, board = round.boards[0]!) {
-  const prefix = board.prefix.length;
-  return Array.from(
-    { length: round.secret.length - prefix },
-    (_, offset) => prefix + offset,
-  ).filter(
-    (index) =>
-      index !== round.randomIndex &&
-      !board.placed?.includes(index) &&
-      !(round.last && index === round.secret.length - 1),
-  );
+/** Turns over the next hidden letters of the opening, without points. */
+function turnOver(board: SampleRound, next: number[], now: number) {
+  board.prefix = board.secret.slice(0, next.at(-1)! + 1);
+  board.stirred = now;
+  extend(board, next);
+  return next;
 }
+/** Whether everyone looking at a board can see this letter. */
+export const shows = (round: Round, board: SampleRound, index: number) =>
+  index < board.prefix.length ||
+  index === round.randomIndex ||
+  !!board.placed?.includes(index) ||
+  (round.last && index === round.secret.length - 1);
+function hiddenPositions(round: Round, board = round.boards[0]!) {
+  return [...[...round.secret].keys()].filter((index) => !shows(round, board, index));
+}
+/** What a house's guesses say about each letter: which still need a place, and which are out. */
+export function letterNotes(round: Round, team: number) {
+  if (!helps(round.assists, "tracker")) return null;
+  const count = (letters: string[], letter: string) =>
+    letters.filter((item) => item === letter).length;
+  const known = new Map<string, number>();
+  for (const { text, marks, side: from } of round.feed) {
+    if (!marks || from !== team) continue;
+    const inside = [...text].filter((_, index) => marks[index] !== "a");
+    for (const letter of text)
+      known.set(letter, Math.max(known.get(letter) ?? 0, count(inside, letter)));
+  }
+  const seen = [...round.secret].filter((_, index) => shows(round, round.boards[team]!, index));
+  const letters = [...known.keys()].sort();
+  return {
+    misplaced: letters.filter((letter) => known.get(letter)! > count(seen, letter)),
+    absent: letters.filter((letter) => !known.get(letter) && !seen.includes(letter)),
+  };
+}
+/** The category everyone is shown from the start, if that is on and the word has one. */
+export const openingCategory = (round: Round) =>
+  helps(round.assists, "category") ? (round.clues.category?.replace("Category: ", "") ?? "") : "";
 export const selectionSeconds = 30;
 /** The longest a round of guessing can last. */
 export const guessingSeconds = 120;
@@ -244,6 +289,20 @@ export function tick(round: Round, time: number) {
     if (now >= 45) for (const board of round.boards) board.lengthKnown = true;
     if (now >= round.deadline - 10 && round.secret.length > 2 && hiddenPositions(round).length > 1)
       round.last = true;
+    if (helps(round.assists, "rescue"))
+      round.boards.forEach((board, team) => {
+        if (team && !round.teams) return;
+        if (now - (board.stirred ?? 0) < rescueAfter || hiddenPositions(round, board).length < 2)
+          return;
+        const [index] = turnOver(board, hiddenPositions(round, board).slice(0, 1), now);
+        round.feed.push({
+          id: "",
+          text: `Stuck? Here’s a letter: ${round.secret[index!]}`,
+          kind: "system",
+          points: 0,
+          side: round.teams ? team : -1,
+        });
+      });
   }
   round.elapsed = now;
   if (now >= round.deadline) {
@@ -295,14 +354,13 @@ export function playCard(round: Round, card: Card) {
       (index) => board.lengthKnown || index < round.secret.length - 1,
     );
     round.randomIndex = positions[Math.floor(Math.random() * positions.length)]!;
+    board.stirred = round.elapsed;
     announce(round, `Letter ${round.randomIndex + 1}: ${round.secret[round.randomIndex]}`);
   }
   if (card === "vowels" || card === "both") round.vowels = true;
   if (card === "last") round.last = true;
   if (card === "next" || card === "double") {
-    const next = hiddenPositions(round).slice(0, card === "next" ? 1 : 2);
-    board.prefix = round.secret.slice(0, next.at(-1)! + 1);
-    extend(board, next);
+    turnOver(board, hiddenPositions(round).slice(0, card === "next" ? 1 : 2), round.elapsed);
   }
   const decree = decrees[card];
   round.rate = Math.min(maxPointsPerSecond * 4, round.rate + decree.rate);
@@ -324,11 +382,13 @@ export function guess(
   const team = side(round, id),
     board = round.boards[team]!;
   const text = raw.trim().toUpperCase();
-  const result = submitSample(board, text);
+  const result = submitSample(board, text, helps(round.assists, "anyWord"));
   if (result.error) return result.error;
   if (!result.solved && !valid(text)) return "Word not recognised.";
   round.cooldown[id] = round.elapsed + 1;
   award.guesses++;
+  if (helps(round.assists, "nudge"))
+    award.near = !result.solved && distance(text, round.secret) === 1;
   const eligible =
     draft && !round.first
       ? round.discoveries.filter(
@@ -346,7 +406,7 @@ export function guess(
   const grace = eligible.length * 5;
   const endIndex = result.solved ? text.length : result.round.prefix.length;
   const discoveries = hiddenPositions(round, board).filter((index) =>
-    round.colourClues ? text[index] === round.secret[index] : index < endIndex,
+    round.assists?.colourClues ? text[index] === round.secret[index] : index < endIndex,
   );
   const points = discoveries.length * 10 + (discoveries.length >= 3 ? 10 : 0) + grace;
   if (result.solved) {
@@ -390,6 +450,7 @@ export function guess(
     const next = result.round;
     if (next.placed) next.placed = [...next.placed, ...discoveries];
     extend(next, discoveries.length ? discoveries : (next.fresh ?? []));
+    if (discoveries.length) next.stirred = round.elapsed;
     round.boards[team] = next;
     round.feed.push({
       id,
@@ -398,7 +459,7 @@ export function guess(
       side: team,
       points,
       found: discoveries.length,
-      ...(round.colourClues && { marks: colourGuess(text, round.secret) }),
+      ...(round.assists?.colourClues && { marks: colourGuess(text, round.secret) }),
     });
   }
   return "";

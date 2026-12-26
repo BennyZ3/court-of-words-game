@@ -532,7 +532,16 @@ describe("Bots in shared courts", () => {
 
 describe("Colour clues", () => {
   const board = () =>
-    createRound("CANDLE", "", players.slice(0, 3), false, "", [], {}, true) as Round;
+    createRound(
+      "CANDLE",
+      "",
+      players.slice(0, 3),
+      false,
+      "",
+      [],
+      {},
+      { colourClues: true },
+    ) as Round;
   it("colours repeated letters only as often as the secret has them", () => {
     expect(colourGuess("CASTLE", "CANDLE")).toBe("ccaacc");
     expect(colourGuess("CELLED", "CANDLE")).toBe("cmmaam");
@@ -562,8 +571,8 @@ describe("Colour clues", () => {
   });
   it("is the host's choice, and never sends hidden letters or the length", () => {
     const { run } = court(3);
-    expect(() => run(1, "settings", { colourClues: true })).toThrow("Host only");
-    expect(run(0, "settings", { colourClues: true }).colourClues).toBe(true);
+    expect(() => run(1, "settings", { assists: { colourClues: true } })).toThrow("Host only");
+    expect(run(0, "settings", { assists: { colourClues: true } }).assists.colourClues).toBe(true);
     run(0, "start");
     run(0, "lock", { text: "BUTTERFLY" });
     const seen = active(run(1, "guess", { text: "BETTER" }));
@@ -574,7 +583,7 @@ describe("Colour clues", () => {
     expect(active(run(2, "guess", { text: "BUTLER" }))).toMatchObject({ prefix: "BUTTER" });
   });
   it("keeps each house's letters to itself", () => {
-    const { run } = court(2, { mode: "Rival Houses", colourClues: true });
+    const { run } = court(2, { mode: "Rival Houses", assists: { colourClues: true } });
     run(0, "start");
     const first = active(run(0, "sync")).prefix;
     const word = collections
@@ -590,7 +599,7 @@ describe("Colour clues", () => {
   });
   it("plays through with bots in every mode", () => {
     for (const mode of ["Seize the Crown", "Royal Rotation", "The Royal Oracle", "Rival Houses"]) {
-      const { run, id, wait } = court(1, { mode, colourClues: true });
+      const { run, id, wait } = court(1, { mode, assists: { colourClues: true } });
       for (let index = 0; index < 3; index++) run(0, "bot");
       let view = run(0, "start");
       let marked = 0;
@@ -608,6 +617,118 @@ describe("Colour clues", () => {
         view = run(0, "next");
       }
       expect(marked).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("Guesser assistance", () => {
+  const play = (assists: object, word = "BUTTERFLY", size = 3) => {
+    const all = court(size, { assists });
+    all.run(0, "start");
+    all.run(0, "lock", { text: word });
+    return all;
+  };
+  it("needs colour clues for the tracker and for guessing any word", () => {
+    const { run } = play({ tracker: true, anyWord: true });
+    expect(active(run(1, "sync"))).toMatchObject({ notes: null, anyWord: false });
+    expect(() => run(1, "guess", { text: "CASTLE" })).toThrow("Start your guess with B");
+  });
+  it("remembers choices one at a time", () => {
+    const { run } = court(2);
+    run(0, "settings", { assists: { tracker: true } });
+    run(0, "settings", { assists: { colourClues: true } });
+    const { assists } = run(0, "settings", { assists: { nudge: true, tracker: false } });
+    expect(assists).toEqual({ tracker: false, colourClues: true, nudge: true });
+  });
+  it("tracks letters still to place and letters ruled out", () => {
+    const { run, wait } = play({ colourClues: true, tracker: true });
+    const seen = active(run(1, "guess", { text: "BLUEBERRY" }));
+    // One B and one R are certain; the spare B, E and R marks rule nothing out.
+    expect(seen.notes).toEqual({ misplaced: ["E", "L", "R", "U"], absent: [] });
+    wait(1);
+    expect(active(run(2, "guess", { text: "BUTCHER" })).notes).toEqual({
+      misplaced: ["E", "L", "R"],
+      absent: ["C", "H"],
+    });
+  });
+  it("accepts any opening with colour clues, and still finds letters in place", () => {
+    const { run } = play({ colourClues: true, anyWord: true });
+    const seen = active(run(1, "guess", { text: "MUTTER" }));
+    expect(seen).toMatchObject({ prefix: "BUTTER", lengthKnown: false });
+    expect(seen.feed.at(-1)).toMatchObject({ marks: "accccc", points: 60 });
+    expect(() => run(2, "guess", { text: "XQZVB" })).toThrow("not recognised");
+  });
+  it("turns over a letter after 25 quiet seconds, for no points, never the whole word", () => {
+    const { run, wait, id } = play({ rescue: true }, "CANDLE");
+    wait(20);
+    run(1, "guess", { text: "CAR" });
+    wait(24);
+    expect(active(run(1, "sync")).prefix).toBe("CA");
+    wait(1);
+    const seen = active(run(1, "sync"));
+    expect(seen.prefix).toBe("CAN");
+    expect(seen.feed.at(-1)!.text).toContain("N");
+    expect(seen.scores.find((player) => player.id === id(1))!.points).toBe(10);
+    wait(73);
+    expect(active(run(1, "sync")).tiles).toContain("_");
+  });
+  it("rescues each house on its own", () => {
+    const { run, wait } = court(2, { mode: "Rival Houses", assists: { rescue: true } });
+    run(0, "start");
+    wait(26);
+    for (const index of [0, 1]) {
+      const seen = active(run(index, "sync"));
+      expect(seen.prefix).toHaveLength(2);
+      expect(seen.rivalLetters).toBe(2);
+      expect(seen.feed.filter((entry) => entry.text.startsWith("Stuck"))).toHaveLength(1);
+    }
+  });
+  it("shows the category from the start instead of dealing its decree", () => {
+    for (let index = 0; index < 8; index++) {
+      const { run } = play({ category: true }, "CANDLE");
+      expect(active(run(1, "sync")).category).toBeTruthy();
+      expect(active(run(0, "sync")).cards.map(({ card }) => card)).not.toContain("category");
+    }
+    expect(active(play({}, "CANDLE").run(1, "sync")).category).toBe("");
+  });
+  it("tells only the guesser when they are a letter away", () => {
+    const { run, wait } = play({ nudge: true }, "CANDLE");
+    expect(active(run(1, "guess", { text: "CANDLED" })).near).toBe(true);
+    expect(active(run(2, "sync")).near).toBe(false);
+    wait(1);
+    expect(active(run(1, "guess", { text: "CANDLESTICK" })).near).toBe(false);
+    expect(active(play({}, "CANDLE").run(1, "guess", { text: "CANDLED" })).near).toBe(false);
+  });
+  it("keeps the old colour clue setting of saved courts", () => {
+    const { code, run } = play({}, "CANDLE");
+    const saved = JSON.parse(exportRooms(now, code));
+    delete saved.rooms[0].assists;
+    delete saved.rooms[0].game.round.assists;
+    saved.rooms[0].colourClues = saved.rooms[0].game.round.colourClues = true;
+    for (const index of [2, 1, 0]) run(index, "leave");
+    importRooms(JSON.stringify(saved), now);
+    expect(run(0, "sync").assists).toEqual({ colourClues: true });
+    expect(active(run(1, "guess", { text: "CASTLE" })).feed.at(-1)!.marks).toBe("ccaacc");
+  });
+  it("plays through with bots and everything on", () => {
+    const every = Object.fromEntries(
+      ["colourClues", "tracker", "anyWord", "rescue", "category", "nudge"].map((name) => [
+        name,
+        true,
+      ]),
+    );
+    for (const mode of ["Seize the Crown", "Royal Rotation", "The Royal Oracle", "Rival Houses"]) {
+      const { run, id, wait } = court(1, { mode, assists: every });
+      for (let index = 0; index < 3; index++) run(0, "bot");
+      let view = run(0, "start");
+      while (view.game) {
+        if (view.game.monarch === id(0))
+          run(0, "lock", { text: ["CANDLE", "BUTTON"][view.game.turn % 2] });
+        wait(130);
+        reveal(run(0, "sync"));
+        view = run(0, "next");
+      }
+      expect(view.canStart).toBe(false);
     }
   });
 });

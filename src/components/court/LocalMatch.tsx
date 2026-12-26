@@ -11,7 +11,16 @@ import {
 import entries from "an-array-of-english-words/index.json";
 import { players, type Player } from "@/lib/court/sample";
 import { lookUp, type Found } from "@/lib/court/lookup";
-import { advance, deal, definitions, dictionary, draw, shuffle, spoils } from "@/lib/court/words";
+import {
+  advance,
+  deal,
+  definitions,
+  dictionary,
+  draw,
+  newDeck,
+  shuffle,
+  spoils,
+} from "@/lib/court/words";
 import {
   createRound,
   guess,
@@ -19,7 +28,10 @@ import {
   standings,
   canPlay,
   playCard,
+  helps,
+  letterNotes,
   lettersFound,
+  openingCategory,
   decrees,
   selectionSeconds,
   total,
@@ -28,10 +40,11 @@ import {
   type Settings,
 } from "@/lib/court/engine";
 import { honours, record, type Tally } from "@/lib/court/honours";
-import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
+import { guessFeedback, nudge, hasGuessed, rememberGuess } from "@/lib/court/hints";
 import { Avatar, type Mood } from "./Avatar";
 import { Btn, Tiles } from "./CourtPreview";
 import { DecreeGuide, DecreeHand } from "./Decrees";
+import { LetterNotes } from "./Assistance";
 import { GuessWord } from "./GuessWord";
 import { Honours } from "./Honours";
 import { HowToPlay } from "./HowToPlay";
@@ -43,7 +56,6 @@ import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
 
 const words = dictionary(entries);
-const shuffledDeck = () => shuffle(Object.keys(decrees) as Card[]);
 const nameOf = (round: Round, id: string) =>
   round.roster.find((player) => player.id === id)?.name ?? "Royal Oracle";
 const clock = (seconds: number) =>
@@ -86,7 +98,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
   const [history, setHistory] = useState<Round[]>([]);
   const [round, setRound] = useState<Round | null>(null);
   const [finished, setFinished] = useState(false);
-  const [deck, setDeck] = useState(shuffledDeck);
+  const [deck, setDeck] = useState(() => newDeck(settings.assists));
   const [options, setOptions] = useState(() => draw(settings.level, []));
   const [custom, setCustom] = useState("");
   const [chosen, setChosen] = useState(0);
@@ -144,7 +156,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
         prediction,
         hand.cards,
         hand.clues,
-        settings.colourClues,
+        settings.assists,
       ),
     );
     window.scrollTo(0, 0);
@@ -170,7 +182,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
     setRound(null);
     setCustom("");
     setChosen(0);
-    setDeck(shuffledDeck());
+    setDeck(newDeck(settings.assists));
     setRemaining(selectionSeconds);
     setProphecy("");
     setOptions(draw(settings.level, [...used, round.secret]));
@@ -345,8 +357,12 @@ function Board({
     chatOnly = mine || solved;
   const chatting = writing || chatOnly;
   const input = useRef<HTMLInputElement>(null);
-  const guessText = draft || board.prefix;
-  const outdated = !guessText.startsWith(board.prefix);
+  const free = helps(round.assists, "anyWord");
+  const opening = free ? "" : board.prefix;
+  const guessText = draft || opening;
+  const outdated = !guessText.startsWith(opening);
+  const notes = letterNotes(round, 0);
+  const category = openingCategory(round);
   const evidence = useRef({ text: "", time: 0 });
   function resetDraft() {
     setDraft("");
@@ -360,11 +376,11 @@ function Board({
       return;
     }
     const value = text.toUpperCase();
-    if (board.prefix.startsWith(value)) {
+    if (free ? !value : board.prefix.startsWith(value)) {
       resetDraft();
       return;
     }
-    if (!outdated && !value.startsWith(board.prefix)) return;
+    if (!outdated && !value.startsWith(opening)) return;
     if (!evidence.current.text.startsWith(board.prefix) || value.length <= board.prefix.length)
       evidence.current = { text: value, time: now() };
     else if (
@@ -382,7 +398,9 @@ function Board({
   }
   const hint =
     feedback ||
-    (chatting || practised ? "" : `Type any word starting with ${board.prefix}, then send it.`);
+    (chatting || practised
+      ? ""
+      : `Type any word${free ? "" : ` starting with ${board.prefix}`}, then send it.`);
   const groups = scoreGroups(round, settings.house, true);
   const order = groups[0]!.members;
   const position = order.findIndex((player) => player.id === "you");
@@ -421,9 +439,14 @@ function Board({
           error ||
             (current.awards["you"]!.solvedAt !== null
               ? "Solved!"
-              : current.first
-                ? "Not the word. Try again!"
-                : guessFeedback(current.feed.at(-1)?.found ?? 0, current.feed.at(-1)?.points ?? 0)),
+              : current.awards["you"]!.near
+                ? nudge
+                : current.first
+                  ? "Not the word. Try again!"
+                  : guessFeedback(
+                      current.feed.at(-1)?.found ?? 0,
+                      current.feed.at(-1)?.points ?? 0,
+                    )),
         );
         if (!error) {
           setPractised(true);
@@ -494,6 +517,7 @@ function Board({
               : board.lengthKnown
                 ? letters(round.secret.length)
                 : "Hidden length"}
+            {category && ` · ${category}`}
             {round.vowels && ` · ${round.secret.match(/[AEIOU]/g)?.length ?? 0} vowels`}
           </span>
           {round.teams && (
@@ -643,6 +667,7 @@ function Board({
             })}
           </div>
           <div className="composer-area">
+            {notes && !chatOnly && <LetterNotes notes={notes} />}
             {hint && (
               <p className="composer-feedback" role="status">
                 {hint}
@@ -693,7 +718,7 @@ function Board({
                   spellCheck={chatting}
                   enterKeyHint="send"
                   value={chatting ? chat : guessText}
-                  placeholder={chatting ? "Message the court" : board.prefix}
+                  placeholder={chatting ? "Message the court" : opening || "Any word"}
                   onChange={(event) => edit(event.target.value)}
                 />
               </div>

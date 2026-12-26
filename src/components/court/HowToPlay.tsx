@@ -35,12 +35,12 @@ export function HowToPlay() {
           </p>
         </section>
         <section>
-          <strong>Colour clues</strong>
+          <strong>Guesser assistance</strong>
           <p>
-            If the host turns these on, every letter you guess is coloured.{" "}
-            <i data-mark="c">Green</i> is in the right place and turns over on the board,{" "}
-            <i data-mark="m">gold</i> is in the word but elsewhere, and <i data-mark="a">grey</i>{" "}
-            isn’t in it.
+            The host can switch on extra help, listed in the lobby. With Colour clues, every letter
+            you guess is coloured. <i data-mark="c">Green</i> is in the right place and turns over
+            on the board, <i data-mark="m">gold</i> is in the word but elsewhere, and{" "}
+            <i data-mark="a">grey</i> isn’t in it.
           </p>
         </section>
         <section>
