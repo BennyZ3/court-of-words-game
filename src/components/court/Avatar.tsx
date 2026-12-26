@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Expression, Player } from "@/lib/court/sample";
+import type { Accessory, Expression, Player } from "@/lib/court/sample";
 
 /** How a face reacts to the game, in place of the expression its player chose. */
 export type Mood = "focused" | "delighted" | "asleep";
@@ -86,6 +86,66 @@ const faces: Record<Expression | Mood, ReactNode> = {
     </>
   ),
 };
+const petals = [0, 72, 144, 216, 288];
+const outline = { stroke: "#0b1412", strokeWidth: 1.2, strokeLinejoin: "round" } as const;
+const accessories: Record<Accessory, ReactNode> = {
+  none: null,
+  glasses: (
+    <g {...ink} strokeWidth={1.4}>
+      <circle cx="10.5" cy="12" r="4" fill="#ffffff66" />
+      <circle cx="19.5" cy="12" r="4" fill="#ffffff66" />
+      <path d="M14.4 11.4q.6-.5 1.2 0M6.5 11.2L3 10.2M23.5 11.2l3.5-1" />
+    </g>
+  ),
+  monocle: (
+    <g {...ink} strokeWidth={1.4}>
+      <circle cx="19.5" cy="12" r="4.4" fill="#ffffff66" />
+      <path strokeWidth={1} d="M23.3 14.4q2.6 4.8.4 11.2" />
+    </g>
+  ),
+  moustache: (
+    <path
+      d="M15 15.8c-1.7-1.5-4-1-5 .4-.8 1.1-2.2 1.3-3.2.5.4 2.2 2.8 3 4.9 2.3 1.5-.5 2.6-1.2 3.3-1.9.7.7 1.8 1.4 3.3 1.9 2.1.7 4.5-.1 4.9-2.3-1 .8-2.4.6-3.2-.5-1-1.4-3.3-1.9-5-.4z"
+      fill="#5b3420"
+    />
+  ),
+  jester: (
+    <g {...outline}>
+      <path
+        d="M15 4.6V-7.5C11.5-6.5 10-4 9.6-2.2 5-5.5 0-3.5-.8 1.8 2 0 4.6 1.6 5.4 5.2 8.5 4.4 12 4.4 15 4.600z"
+        fill="#e2476b"
+      />
+      <path
+        d="M15 4.6V-7.5C18.5-6.5 20-4 20.4-2.2 25-5.5 30-3.5 30.8 1.8 28 0 25.4 1.6 24.6 5.2 21.5 4.4 18 4.4 15 4.600z"
+        fill="#3fb6e8"
+      />
+      <circle cx="-.8" cy="2.6" r="1.7" fill="#ffda5b" />
+      <circle cx="15" cy="-7.5" r="1.7" fill="#ffda5b" />
+      <circle cx="30.8" cy="2.6" r="1.7" fill="#ffda5b" />
+    </g>
+  ),
+  bowtie: (
+    <g {...outline}>
+      <path d="M15 28l-6.5-3.200v6.400zM15 28l6.5-3.200v6.400z" fill="#e2476b" />
+      <circle cx="15" cy="28" r="1.7" fill="#e2476b" />
+    </g>
+  ),
+  flower: (
+    <g {...outline} strokeWidth={0.9}>
+      {petals.map((turn) => (
+        <circle
+          key={turn}
+          cx="4"
+          cy="2.2"
+          r="2.3"
+          fill="#fffef0"
+          transform={`rotate(${turn} 4 5)`}
+        />
+      ))}
+      <circle cx="4" cy="5" r="1.8" fill="#ffb02e" />
+    </g>
+  ),
+};
 
 export function Avatar({
   player,
@@ -109,6 +169,8 @@ export function Avatar({
       <svg viewBox="0 0 30 30" aria-hidden="true">
         {/* Seats saved by an older version have no expression. */}
         {faces[mood ?? (player.expression as Expression)] ?? faces.smile}
+        {/* There is only room for one thing on top, and the crown matters most. */}
+        {!(crowned && player.accessory === "jester") && accessories[player.accessory as Accessory]}
         {crowned && (
           <path
             d="M7.5 4.2L6.2-5.2l5 3.6L15-7.2l3.8 5.6 5-3.6-1.3 9.4z"

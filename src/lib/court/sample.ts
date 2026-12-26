@@ -32,20 +32,83 @@ export const viewNames: Record<PreviewView, string> = {
 export const colours = ["gold", "lilac", "coral", "mint", "blue", "pink"] as const;
 export const shapes = ["arch", "circle", "square"] as const;
 export const expressions = ["smile", "wink", "smirk", "surprised", "sleepy", "cheeky"] as const;
+export const accessories = [
+  "none",
+  "glasses",
+  "monocle",
+  "moustache",
+  "jester",
+  "bowtie",
+  "flower",
+] as const;
+export type Accessory = (typeof accessories)[number];
 export type Expression = (typeof expressions)[number];
-export type Look = { colour: string; shape: string; expression: string };
+export type Look = { colour: string; shape: string; expression: string; accessory: string };
 export function randomLook(): Look {
   const pick = (list: readonly string[]) => list[Math.floor(Math.random() * list.length)]!;
-  return { colour: pick(colours), shape: pick(shapes), expression: pick(expressions) };
+  return {
+    colour: pick(colours),
+    shape: pick(shapes),
+    expression: pick(expressions),
+    accessory: pick(accessories),
+  };
 }
 export type Player = Look & { id: string; name: string; points: number };
 export const players: Player[] = [
-  { id: "leo", name: "Leo", colour: "coral", shape: "circle", expression: "smirk", points: 245 },
-  { id: "ava", name: "Ava", colour: "lilac", shape: "square", expression: "wink", points: 210 },
-  { id: "you", name: "You", colour: "gold", shape: "arch", expression: "smile", points: 205 },
-  { id: "mia", name: "Mia", colour: "mint", shape: "circle", expression: "smile", points: 198 },
-  { id: "jay", name: "Jay", colour: "blue", shape: "square", expression: "surprised", points: 160 },
-  { id: "nina", name: "Nina", colour: "pink", shape: "arch", expression: "cheeky", points: 140 },
+  {
+    id: "leo",
+    name: "Leo",
+    colour: "coral",
+    shape: "circle",
+    expression: "smirk",
+    accessory: "jester",
+    points: 245,
+  },
+  {
+    id: "ava",
+    name: "Ava",
+    colour: "lilac",
+    shape: "square",
+    expression: "wink",
+    accessory: "monocle",
+    points: 210,
+  },
+  {
+    id: "you",
+    name: "You",
+    colour: "gold",
+    shape: "arch",
+    expression: "smile",
+    accessory: "none",
+    points: 205,
+  },
+  {
+    id: "mia",
+    name: "Mia",
+    colour: "mint",
+    shape: "circle",
+    expression: "smile",
+    accessory: "bowtie",
+    points: 198,
+  },
+  {
+    id: "jay",
+    name: "Jay",
+    colour: "blue",
+    shape: "square",
+    expression: "surprised",
+    accessory: "glasses",
+    points: 160,
+  },
+  {
+    id: "nina",
+    name: "Nina",
+    colour: "pink",
+    shape: "arch",
+    expression: "cheeky",
+    accessory: "flower",
+    points: 140,
+  },
 ];
 export type FeedEntry = {
   id: number;

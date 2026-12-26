@@ -107,6 +107,7 @@ export default function SharedCourt({
         colour: profile.colour,
         shape: profile.shape,
         expression: profile.expression,
+        accessory: profile.accessory,
         code,
         action: code ? "join" : "create",
       });
@@ -134,7 +135,7 @@ export default function SharedCourt({
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
     };
-  }, [code, profile.name, profile.colour, profile.shape, profile.expression]);
+  }, [code, profile.name, profile.colour, profile.shape, profile.expression, profile.accessory]);
   async function send(action: string, data: object = {}) {
     if (busy) return false;
     setBusy(true);

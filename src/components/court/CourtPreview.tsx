@@ -50,6 +50,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  accessories,
   colours,
   expressions,
   players,
@@ -59,12 +60,22 @@ import {
   submitSample,
   views,
   viewNames,
+  type Accessory,
   type Player,
   type PreviewView,
   type FeedEntry,
   type SampleRound,
 } from "@/lib/court/sample";
 
+const accessoryNames: Record<Accessory, string> = {
+  none: "No accessory",
+  glasses: "Glasses",
+  monocle: "Monocle",
+  moustache: "Moustache",
+  jester: "Jester hat",
+  bowtie: "Bow tie",
+  flower: "Flower",
+};
 const initialRound: SampleRound = {
   secret: "CHAMPION",
   prefix: "CHAMP",
@@ -212,7 +223,12 @@ export function CourtPreview({
   const [light, setLight] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [name, setName] = useState("");
-  const [look, setLook] = useState({ colour: "gold", shape: "arch", expression: "smile" });
+  const [look, setLook] = useState({
+    colour: "gold",
+    shape: "arch",
+    expression: "smile",
+    accessory: "none",
+  });
   const [notice, setNotice] = useState("");
   const [navOpen, setNavOpen] = useState(false);
   const [match, setMatch] = useState<Settings | null>(null);
@@ -429,6 +445,19 @@ export function CourtPreview({
                       aria-label={`${expression} expression`}
                     >
                       <Avatar player={{ ...you, expression }} />
+                    </button>
+                  ))}
+                </div>
+                <div className="shape-picker">
+                  {accessories.map((accessory) => (
+                    <button
+                      key={accessory}
+                      className={look.accessory === accessory ? "selected" : ""}
+                      aria-pressed={look.accessory === accessory}
+                      onClick={() => setLook({ ...look, accessory })}
+                      aria-label={accessoryNames[accessory]}
+                    >
+                      <Avatar player={{ ...you, accessory }} />
                     </button>
                   ))}
                 </div>

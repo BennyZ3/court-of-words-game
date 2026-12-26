@@ -901,3 +901,9 @@
     opacity: 1;
   }
 }
+/* Keeps all seven accessories on one row. */
+@media (max-width: 420px) {
+  .court-app .shape-picker {
+    gap: 8px 1px;
+  }
+}

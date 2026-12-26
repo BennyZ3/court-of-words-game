@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { colours, expressions, shapes, type Player } from "./sample";
+import { accessories, colours, expressions, shapes, type Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
 import { categories, lookUp, type Found } from "./lookup";
 import { honours, record, sharedGuesses, type Tally } from "./honours";
@@ -73,6 +73,7 @@ const command = z.object({
   colour: z.enum(colours).default("gold"),
   shape: z.enum(shapes).default("arch"),
   expression: z.enum(expressions).default("smile"),
+  accessory: z.enum(accessories).default("none"),
   ready: z.boolean().default(false),
   mode: z.enum(modes).optional(),
   rounds: z.number().int().min(1).max(12).optional(),
@@ -200,12 +201,13 @@ function lock(
   category?: string,
 ) {
   const seats = [...room.seats.values()];
-  const roster = seats.map(({ id, name, shape, colour, expression, points }) => ({
+  const roster = seats.map(({ id, name, shape, colour, expression, accessory, points }) => ({
     id,
     name,
     shape,
     colour,
     expression,
+    accessory,
     points,
   }));
   for (const seat of seats) game.names[seat.id] = seat.name;
@@ -402,6 +404,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     colour: member.colour,
     shape: member.shape,
     expression: member.expression,
+    accessory: member.accessory,
     points: member.points,
     ready: member.ready,
     house: member.house,
@@ -632,6 +635,7 @@ export function roomCommand(input: unknown, now = Date.now()) {
       name: request.name,
       shape: request.shape,
       expression: request.expression,
+      accessory: request.accessory,
       colour: request.colour,
       ready: false,
       points: 0,
