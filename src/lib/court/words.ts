@@ -88,13 +88,23 @@ export const newDeck = (assists: Assists = {}) =>
   shuffle(Object.keys(decrees) as Card[]).filter(
     (card) => card !== "category" || !assists.category,
   );
-/** Three unused words, falling back to other levels and then to repeats rather than running dry. */
-export function draw(level: number, used: string[]) {
+/** How often a word seen in an earlier match comes up, next to one that has not been. */
+const repeatWeight = 0.1;
+/**
+ * Three unused words, falling back to other levels and then to repeats rather than running dry.
+ * Words in `seen` can still appear, but rarely.
+ */
+export function draw(level: number, used: string[], seen: string[] = []) {
   const pool = collections[level]!;
   const fresh = (list: typeof every) =>
     list.map(({ word }) => word).filter((word) => !used.includes(word));
   const options = [pool, every].map(fresh).find((list) => list.length >= 3);
-  return shuffle(options ?? pool.map(({ word }) => word)).slice(0, 3);
+  const known = new Set(seen);
+  return (options ?? pool.map(({ word }) => word))
+    .map((word) => ({ word, rank: Math.random() ** (known.has(word) ? 1 / repeatWeight : 1) }))
+    .sort((left, right) => right.rank - left.rank)
+    .slice(0, 3)
+    .map(({ word }) => word);
 }
 export function dictionary(entries: string[]) {
   const words = new Set([

@@ -1,4 +1,5 @@
-import { minPlayers, rescueAfter, type Assist, type modes } from "./engine";
+import { comfort } from "./adaptive";
+import { levelBonus, minPlayers, rescueAfter, type Assist, type modes } from "./engine";
 import type { RoomView } from "./rooms.server";
 
 /** The game in a sentence, for people who have never seen it. */
@@ -17,6 +18,8 @@ export const modeHelp: Record<(typeof modes)[number], string> = {
 };
 export const difficultyHelp =
   "Familiar means everyday words. Each step up is rarer, all the way to Expert.";
+export const adaptiveHelp = `Starts at the level above. Solve a word with ${comfort} seconds to spare and the next one steps up. A close call stays put, and a word left mostly hidden steps down.`;
+export const bonusHelp = `Letters and solves earn ${levelBonus}% more for each level above Familiar.`;
 export const suggestionHelp =
   "Sets how rare the suggested words are. Whoever wears the crown can still type their own.";
 /** What each kind of help for guessers is called, and does. */

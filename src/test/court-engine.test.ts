@@ -148,7 +148,7 @@ describe("Local matches", () => {
     expect(round.awards["you"]?.letters).toBe(30);
   });
   it("offers distinct defined words and spelling corrections", () => {
-    expect(Object.keys(definitions)).toHaveLength(500);
+    expect(Object.keys(definitions)).toHaveLength(900);
     for (const [word, definition] of Object.entries(definitions)) {
       expect(word).toMatch(/^[A-Z]+$/);
       expect(definition).toBeTruthy();
@@ -197,7 +197,7 @@ describe("Local matches", () => {
     guess(round, "jay", "CANDY", valid);
     guess(round, "ava", "CASTLE", valid);
     expect(round.boards.map((board) => board.prefix)).toEqual(["CAND", "CA"]);
-    expect(round.feed.map((entry) => entry.side)).toEqual([0, 1]);
+    expect(round.feed.filter((entry) => entry.id).map((entry) => entry.side)).toEqual([0, 1]);
   });
   it("accumulates fractional survival earnings and pays a decree once", () => {
     const round = createRound("CANDLE", "you", players, false, "", ["vowels"]);

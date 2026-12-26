@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import entries from "an-array-of-english-words/index.json";
 import { players, type Player } from "@/lib/court/sample";
+import { adapt } from "@/lib/court/adaptive";
+import { rememberWord, seenWords } from "@/lib/court/seen";
 import { lookUp, type Found } from "@/lib/court/lookup";
 import {
   advance,
@@ -56,6 +58,8 @@ import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
 
 const words = dictionary(entries);
+const isBot = (id: string) => id !== "you";
+const hand = (level: number, used: string[]) => draw(level, used, seenWords());
 const nameOf = (round: Round, id: string) =>
   round.roster.find((player) => player.id === id)?.name ?? "Royal Oracle";
 const clock = (seconds: number) =>
@@ -99,7 +103,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
   const [round, setRound] = useState<Round | null>(null);
   const [finished, setFinished] = useState(false);
   const [deck, setDeck] = useState(() => newDeck(settings.assists));
-  const [options, setOptions] = useState(() => draw(settings.level, []));
+  const [options, setOptions] = useState(() => hand(settings.level, []));
   const [custom, setCustom] = useState("");
   const [chosen, setChosen] = useState(0);
   const [remaining, setRemaining] = useState(selectionSeconds);
@@ -118,6 +122,13 @@ export default function LocalMatch({ settings, you, leave }: Props) {
   if (seize && history.length >= 3 && history.slice(-3).every((item) => item.monarch === monarch))
     monarch = order[(order.indexOf(monarch) + 1) % order.length]!;
   const used = history.map((item) => item.secret);
+  const levelAfter = (rounds: Round[]) =>
+    settings.adaptive
+      ? rounds.reduce((now, item) => adapt(now, item, isBot).level, settings.level)
+      : settings.level;
+  const level = levelAfter(history);
+  const answer = round?.done ? round.secret : "";
+  useEffect(() => rememberWord(answer), [answer]);
   const secret = custom.trim().toUpperCase() || options[chosen]!;
   const [lookups, setLookups] = useState<Record<string, Found>>({});
   const [choice, setChoice] = useState({ word: "", category: "" });
@@ -143,22 +154,21 @@ export default function LocalMatch({ settings, you, leave }: Props) {
     !used.includes(secret) &&
     (settings.bypass || words.valid(secret));
   function begin(answer: string, host: string) {
-    const hand = deal(deck, answer, answer === secret ? found : {});
+    const dealt = deal(deck, answer, answer === secret ? found : {});
     const prediction =
       host === "you" ? prophecy : host ? shuffle(order.filter((id) => id !== host))[0]! : "";
     started.current = performance.now();
-    setRound(
-      createRound(
-        answer,
-        host,
-        previous ? standings(previous) : roster,
-        teams ? settings.teammates : false,
-        prediction,
-        hand.cards,
-        hand.clues,
-        settings.assists,
-      ),
+    const opened = createRound(
+      answer,
+      host,
+      previous ? standings(previous) : roster,
+      teams ? settings.teammates : false,
+      prediction,
+      dealt.cards,
+      dealt.clues,
+      settings.assists,
     );
+    setRound(opened);
     window.scrollTo(0, 0);
   }
   const selecting = !round && !finished;
@@ -185,7 +195,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
     setDeck(newDeck(settings.assists));
     setRemaining(selectionSeconds);
     setProphecy("");
-    setOptions(draw(settings.level, [...used, round.secret]));
+    setOptions(hand(levelAfter([...history, round]), [...used, round.secret]));
     setFinished(history.length + 1 >= limit);
     window.scrollTo(0, 0);
   }
@@ -197,6 +207,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
         leave={leave}
         replay={() => {
           setHistory([]);
+          setOptions(hand(settings.level, []));
           setFinished(false);
           window.scrollTo(0, 0);
         }}
@@ -235,7 +246,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
           <button
             className="text-button"
             onClick={() => {
-              setOptions(draw(settings.level, used));
+              setOptions(hand(level, used));
               setChosen(0);
               setCustom("");
             }}
@@ -290,7 +301,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
           <DecreeGuide cards={cards} />
           <DecreeHand cards={cards} />
           <div className="selection-actions">
-            <Btn secondary onClick={() => begin(draw(settings.level, used)[0]!, "mia")}>
+            <Btn secondary onClick={() => begin(hand(level, used)[0]!, "mia")}>
               Abdicate
             </Btn>
             <Btn disabled={!allowed} onClick={() => begin(secret, "you")}>
@@ -308,6 +319,11 @@ export default function LocalMatch({ settings, you, leave }: Props) {
         leave={leave}
         replay={next}
         reveal
+        shift={
+          settings.adaptive && history.length + 1 < limit
+            ? adapt(level, round, isBot).note
+            : undefined
+        }
       />
     );
   return (
@@ -743,12 +759,15 @@ function Results({
   leave,
   replay,
   reveal = false,
+  shift,
 }: {
   rounds: Round[];
   house: string;
   leave: () => void;
   replay: () => void;
   reveal?: boolean;
+  /** With adaptive difficulty, where the next word's level is heading. */
+  shift?: string | undefined;
 }) {
   const last = rounds.at(-1)!;
   const order = standings(last);
@@ -811,6 +830,7 @@ function Results({
               `Prophecy: ${nameOf(last, last.prophecy)} ${last.prophecy === last.first ? "(+15)" : ""}`}
           </p>
         )}
+        {shift && <p className="level-shift">{shift}</p>}
         {groups.map((group) => (
           <section key={group.name}>
             {group.name && <HouseHeading name={group.name} points={group.points} />}

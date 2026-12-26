@@ -2,6 +2,8 @@ import { z } from "zod";
 import { accessories, colours, expressions, newBot, shapes, type Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
 import { categories, lookUp, type Found } from "./lookup";
+import { adapt, oracleModes } from "./adaptive";
+import { seenLimit } from "./seen";
 import { honours, record, sharedGuesses, type Tally } from "./honours";
 import { offensive } from "./language.server";
 import entries from "an-array-of-english-words/index.json";
@@ -96,6 +98,9 @@ const command = z.object({
     .max(levels.length - 1)
     .optional(),
   bypass: z.boolean().optional(),
+  adaptive: z.boolean().optional(),
+  /** Words the player's device has seen lately, so that they come up less often. */
+  seen: z.array(z.string().max(35)).max(seenLimit).optional(),
   assists: z
     .object(
       Object.fromEntries(assists.map((name) => [name, z.boolean().optional()])) as Record<
@@ -134,6 +139,9 @@ type Game = Tally & {
   /** Everyone who has played, so people who leave keep their name in the results. */
   names: Record<string, string>;
   houseScores: number[];
+  /** With adaptive difficulty, the level of the current word and why it last moved. */
+  level?: number;
+  shift?: string;
 };
 type Room = {
   code: string;
@@ -144,6 +152,9 @@ type Room = {
   rounds: number;
   level: number;
   bypass: boolean;
+  adaptive?: boolean;
+  /** Words this court's players have seen in earlier matches. */
+  seen?: string[];
   /** Missing from courts saved before it existed. */
   assists?: Assists;
   houses: string[];
@@ -162,14 +173,15 @@ const away = 10000;
 /** How long a bot takes to choose its secret word. */
 const botChoice = 4000;
 
-const oracleOnly = (room: Room) => room.mode === "The Royal Oracle" || room.mode === "Rival Houses";
+const oracleOnly = (room: Room) => oracleModes(room.mode);
+const adapting = (room: Room) => !!room.adaptive && oracleOnly(room);
 const present = (seat: Seat | undefined, now: number) =>
   !!seat && (!!seat.bot || now - seat.seen < away);
 const people = (room: Room) => [...room.seats.values()].filter((seat) => !seat.bot);
 const seatOf = (room: Room, id: string) => [...room.seats.values()].find((seat) => seat.id === id);
 
 function offer(room: Room) {
-  const options = draw(room.level, room.used);
+  const options = draw(room.game?.level ?? room.level, room.used, room.seen);
   // Every word has been played: start the list again rather than refuse the hand just dealt.
   if (options.some((word) => room.used.includes(word))) room.used = [];
   return options;
@@ -282,6 +294,11 @@ function settle(room: Room, game: Game, round: Round) {
     drafts.delete(id);
   }
   record(game, round);
+  if (game.level !== undefined) {
+    const { level, note } = adapt(game.level, round, (id) => !!seatOf(room, id)?.bot);
+    game.level = level;
+    game.shift = note;
+  }
   if (round.teams)
     houseEarnings(round).forEach((points, team) => (game.houseScores[team]! += points));
 }
@@ -338,6 +355,7 @@ function gameView(room: Room, seat: Seat, now: number) {
         definitions[round.secret] ?? game.lookups?.[round.secret]?.definition ?? "Custom word",
       first: round.first,
       solvedAt: round.first ? Math.floor(round.awards[round.first]!.solvedAt!) : 0,
+      shift: shared.final ? undefined : game.shift,
       prophecy: round.prophecy,
       awards: round.awards,
       results: standings(round).map((player) => ({ ...player, house: side(round, player.id) })),
@@ -476,6 +494,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     roundChoices: roundChoices(room.mode),
     level: room.level,
     bypass: room.bypass,
+    adaptive: !!room.adaptive,
     assists: room.assists ?? {},
     houses: room.houses,
     members,
@@ -564,6 +583,7 @@ function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
     }
     if (request.level !== undefined) room.level = request.level;
     if (request.bypass !== undefined) room.bypass = request.bypass;
+    if (request.adaptive !== undefined) room.adaptive = request.adaptive;
     if (request.assists) room.assists = { ...room.assists, ...request.assists };
     if (request.houses) {
       const [left, right] = request.houses;
@@ -603,6 +623,7 @@ function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
       stats: {},
       twins: {},
       houseScores: [0, 0],
+      ...(adapting(room) && { level: room.level }),
     };
     for (const player of seats) game.names[player.id] = player.name;
     room.game = game;
@@ -710,7 +731,11 @@ export function roomCommand(input: unknown, now = Date.now()) {
   const room = rooms.get(code);
   if (!room) throw new GoneError("Court not found or expired.");
   const token = joining ? crypto.randomUUID() : request.token;
-  if (joining) addSeat(room, token, request, now);
+  if (joining) {
+    addSeat(room, token, request, now);
+    const seen = request.seen?.filter((word) => Object.hasOwn(definitions, word)) ?? [];
+    room.seen = [...new Set([...(room.seen ?? []), ...seen])];
+  }
   const seat = room.seats.get(token);
   if (!seat) throw new GoneError("Your seat has gone. Join again.");
   seat.seen = room.updated = now;

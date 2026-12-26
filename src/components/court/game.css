@@ -1072,3 +1072,11 @@
   text-transform: none;
   opacity: 0.6;
 }
+/* Where adaptive difficulty is heading, on the round reveal. */
+.court-app .level-shift {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--court-gold);
+  background: var(--court-deep);
+  font-size: 14px;
+}

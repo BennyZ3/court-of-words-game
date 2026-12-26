@@ -104,7 +104,107 @@ TRUMPET|Music|A bright brass instrument with three valves.
 TUNNEL|Structures|A passage dug underground.
 TURTLE|Animals|A slow reptile with a hard shell.
 VIOLIN|Music|A small stringed instrument played with a bow.
-WIZARD|Fantasy|A man with magical powers and often a pointed hat.`;
+WIZARD|Fantasy|A man with magical powers and often a pointed hat.
+AIRPORT|Travel|Where planes take off and land.
+ALMOND|Food|An oval nut used to make marzipan.
+APPLE|Food|A crisp fruit that grows on trees.
+AUTUMN|Time|The season when leaves fall.
+BATHTUB|Furnishings|A large basin you fill and soak in.
+BEACH|Landscape|A sandy or pebbly shore.
+BEAVER|Animals|A flat-tailed rodent that builds dams.
+BLOSSOM|Plants|Flowers that open on a tree in spring.
+BOTTLE|Containers|A narrow-necked vessel for liquids.
+BRACELET|Accessories|Jewellery worn around the wrist.
+BREAKFAST|Food|The first meal of the day.
+BROCCOLI|Food|A green vegetable that looks like a tiny tree.
+BUBBLE|Pastimes|A thin floating ball of soap and air.
+BUFFALO|Animals|A heavy horned grazing beast.
+CABBAGE|Food|A round vegetable of tightly packed leaves.
+CALENDAR|Time|A chart of days, weeks and months.
+CANOE|Transport|A narrow boat moved with a paddle.
+CARTOON|Art|A funny drawing or animated film.
+CHEESE|Food|A dairy product made from curds.
+CHERRY|Food|A small red fruit with a stone.
+CHICKEN|Birds|A farm animal kept for its eggs.
+CHOCOLATE|Food|A sweet treat made from cocoa beans.
+CLOUD|Weather|A drifting mass of water droplets in the sky.
+COCONUT|Food|A large hairy husk holding white flesh and milk.
+COFFEE|Drinks|A hot pick-me-up brewed from roasted beans.
+COOKIE|Food|A small flat baked treat, often with chocolate chips.
+CRAYON|Art|A coloured wax stick for drawing.
+CROCODILE|Animals|A large river reptile with powerful jaws.
+CROWN|Accessories|A jewelled ring worn by a king or queen.
+CUPCAKE|Food|A little iced sponge baked in a paper case.
+DAISY|Plants|A small white flower with a yellow centre.
+DIAMOND|Materials|A sparkling gem that is extremely hard.
+DINOSAUR|Animals|An extinct reptile that once ruled the Earth.
+DOCTOR|People|Someone trained to treat illness.
+DONKEY|Animals|A long-eared relative of the horse.
+DRAWER|Furnishings|A sliding box in a desk or chest.
+EAGLE|Birds|A powerful bird of prey with sharp eyesight.
+ENGINE|Transport|The machine that powers a car.
+ENVELOPE|Writing|A paper cover for a letter.
+FAIRY|Fantasy|A tiny winged being with a wand.
+FINGER|Body|One of the digits on your hand.
+FLAMINGO|Birds|A pink wader that stands on one leg.
+FOOTBALL|Sport|A team game of kicking and scoring goals.
+FOUNTAIN|Structures|An ornamental jet of water.
+GARLIC|Food|A pungent bulb said to repel vampires.
+GHOST|Fantasy|A spirit said to haunt old houses.
+GLOVE|Clothing|A covering for the hand with separate fingers.
+GORILLA|Animals|The largest of the apes.
+GRAPE|Food|A small juicy fruit used to make wine.
+HAMSTER|Animals|A small pet that stuffs its cheeks with food.
+HEDGEHOG|Animals|A small spiny animal that rolls into a ball.
+HONEY|Food|A sweet golden syrup made by bees.
+HOSPITAL|Buildings|Where sick and injured people are treated.
+JELLYFISH|Sea life|A soft drifting creature with stinging tentacles.
+KANGAROO|Animals|A hopping Australian animal with a pouch.
+KEYBOARD|Tools|A panel of keys for typing.
+LETTUCE|Food|A leafy green used in salads.
+LIGHTNING|Weather|A bright electrical flash in a storm.
+LOBSTER|Sea life|A shellfish with two large claws.
+MAGICIAN|People|A performer who pulls rabbits from hats.
+MITTEN|Clothing|A hand warmer with one section for four fingers.
+MOUNTAIN|Landscape|A very high, steep peak.
+NECKLACE|Accessories|Jewellery that hangs around the throat.
+NOTEBOOK|Writing|Blank pages bound together for jotting.
+ORANGE|Food|A round citrus fruit, or its colour.
+OSTRICH|Birds|A huge flightless runner that lays giant eggs.
+PAINTER|People|An artist who works with brushes.
+PANDA|Animals|A black and white bear that eats bamboo.
+PEANUT|Food|A snack that grows underground in a pod.
+PIANO|Music|A large instrument with black and white keys.
+PILOT|People|Someone who flies a plane.
+PIZZA|Food|A flat round of dough topped with cheese and tomato.
+POSTCARD|Travel|A holiday picture mailed without an envelope.
+POTATO|Food|A starchy root turned into chips and mash.
+RIVER|Landscape|A large stream flowing towards the sea.
+SAILOR|People|A member of a ship's crew.
+SANDAL|Clothing|An open shoe with straps.
+SCISSORS|Tools|Two joined blades for cutting paper.
+SEAGULL|Birds|A coastal bird that steals chips.
+SHOULDER|Body|The joint between your arm and neck.
+SKELETON|Body|The frame of bones inside you.
+SNAIL|Animals|A slow creature that carries a spiral shell.
+SPOON|Kitchenware|A utensil for eating soup.
+STRAWBERRY|Food|A soft red fruit dotted with seeds.
+SWEATER|Clothing|A warm knitted pullover.
+TEACHER|People|Someone who runs lessons in a classroom.
+TOMATO|Food|A red fruit used in ketchup.
+TOOTHBRUSH|Tools|A small bristled tool for cleaning your mouth.
+TRIANGLE|Shapes|A figure with three sides.
+VOLCANO|Landscape|A mountain that can erupt with lava.
+WAGON|Transport|A four-wheeled cart pulled by horses.
+WATERFALL|Landscape|A river tumbling over a cliff.
+ZEBRA|Animals|A striped African relative of the horse.
+CAMEL|Animals|A humped desert animal.
+CROISSANT|Food|A flaky, curved French pastry.
+DUSTBIN|Containers|A container for household rubbish.
+LAWNMOWER|Tools|A machine for cutting grass.
+PEACOCK|Birds|A bird with a dazzling fan of tail feathers.
+POPCORN|Food|A puffed snack eaten at the cinema.
+SCARECROW|Farming|A straw figure that guards a field.`;
 
 const curious = `
 COMPASS|Navigation|An instrument for finding direction.
@@ -206,7 +306,207 @@ SCARAB|Insects|A beetle sacred to the ancient Egyptians.
 SEXTANT|Navigation|A sailor's instrument for measuring the height of the sun.
 SPHINX|Fantasy|A riddling creature with a lion's body and a human head.
 TOTEM|Art|A carved emblem of a clan, often on a pole.
-TYPHOON|Weather|A violent tropical storm of the western Pacific.`;
+TYPHOON|Weather|A violent tropical storm of the western Pacific.
+ACCORDION|Music|A squeezebox with bellows and keys.
+ADOBE|Materials|Sun-dried brick made of clay and straw.
+AGATE|Materials|A banded ornamental stone.
+ALBATROSS|Birds|A seabird with an enormous wingspan.
+ALLIGATOR|Animals|A broad-snouted reptile of American swamps.
+ALMANAC|Books|A yearly volume of dates, tides and forecasts.
+AMETHYST|Materials|A purple variety of quartz.
+AMPHIBIAN|Animals|A creature at home in water and on land.
+ANTELOPE|Animals|A swift, graceful grazer with horns.
+ANVIL|Tools|A heavy iron block on which metal is hammered.
+APOTHECARY|People|An old-fashioned maker and seller of medicines.
+AQUARIUM|Sea life|A glass tank for keeping fish.
+ARCHER|People|Someone who shoots with a bow.
+ARMADILLO|Animals|A burrowing animal with bony plates.
+ARTICHOKE|Food|A thistle-like vegetable with an edible heart.
+ASTEROID|Astronomy|A rocky body circling the Sun.
+ATRIUM|Architecture|A tall central hall with a glass roof.
+AVOCADO|Food|A creamy green fruit with a large stone.
+BALCONY|Architecture|A railed platform outside an upper window.
+BALLERINA|People|A dancer who performs on the tips of her toes.
+BAMBOO|Plants|A giant woody grass with hollow stems.
+BARNACLE|Sea life|A shellfish that clings to ships' hulls.
+BASILISK|Fantasy|A legendary serpent whose glance could kill.
+BASSOON|Music|A long, low-pitched woodwind instrument.
+BATTLEMENT|Architecture|A notched wall along the top of a castle.
+BEACON|Navigation|A light or fire set up as a signal.
+BELLOWS|Tools|A device squeezed to blow air at a fire.
+BERET|Clothing|A soft, flat French cap.
+BLACKSMITH|People|A craftsman who shapes hot iron.
+BLUEPRINT|Architecture|A detailed technical plan.
+BOBSLEIGH|Sport|A racing sled steered down an icy track.
+BOUTIQUE|Shopping|A small, stylish clothes shop.
+BRAMBLE|Plants|A prickly bush that bears dark berries.
+BRIGADE|History|A large unit of soldiers.
+BROCADE|Textiles|Rich fabric woven with a raised pattern.
+BUCCANEER|Seafaring|A robber of the Caribbean seas.
+BUNGALOW|Buildings|A house with only one storey.
+CALLIGRAPHY|Writing|The art of beautiful lettering.
+CAMOUFLAGE|Secrecy|Colouring that blends into the background.
+CANOPY|Structures|A covering hung or held overhead.
+CANYON|Landscape|A deep, steep-sided gorge.
+CARAMEL|Food|Sugar cooked until golden brown.
+CARDAMOM|Food|An aromatic pod used in curries and chai.
+CARIBOU|Animals|The North American name for a reindeer.
+CARNIVAL|Celebrations|A festive season of parades and costumes.
+CAROUSEL|Pastimes|A fairground ride of revolving wooden horses.
+CARTOGRAPHER|People|A person who draws maps.
+CASHMERE|Textiles|Very soft wool from a goat.
+CATACOMB|Places|An underground cemetery of tunnels.
+CATHEDRAL|Buildings|The principal church of a bishop.
+CENTAUR|Fantasy|A mythical being, half human and half horse.
+CHAMELEON|Animals|A lizard that changes colour.
+CHARCOAL|Art|Burnt wood used for sketching or grilling.
+CHARIOT|Transport|A two-wheeled vehicle raced by the Romans.
+CHEETAH|Animals|The fastest creature on land.
+CHRYSALIS|Insects|The case in which a caterpillar transforms.
+CLARINET|Music|A single-reed woodwind instrument.
+COBRA|Animals|A venomous snake that spreads a hood.
+COCOON|Insects|A silky case spun by a larva.
+COLOSSEUM|Buildings|A giant amphitheatre where gladiators fought.
+COMET|Astronomy|An icy body that trails a glowing tail.
+CONSTELLATION|Astronomy|A pattern of stars with a name.
+CORAL|Sea life|Tiny animals whose skeletons build reefs.
+CORIANDER|Food|A herb that some people think tastes of soap.
+COURTYARD|Architecture|An open space enclosed by walls.
+COYOTE|Animals|A wild dog of the North American plains.
+CRATER|Landscape|A bowl-shaped hole left by an impact.
+CROSSBOW|Weapons|A weapon that fires bolts with a trigger.
+CRUCIBLE|Science|A pot in which metals are melted.
+CRUSADE|History|A medieval holy war.
+CRUSTACEAN|Sea life|A hard-shelled animal such as a crab.
+CRYSTAL|Materials|A clear mineral with flat, regular faces.
+CURATOR|People|The keeper of a museum collection.
+CYCLONE|Weather|A violent storm that spins around a calm centre.
+CYPRESS|Plants|A tall, dark evergreen common in Tuscany.
+DAGGER|Weapons|A short stabbing blade.
+DECOY|Secrecy|A fake used to lure or distract.
+DIORAMA|Art|A three-dimensional miniature scene.
+DRAGONFLY|Insects|A long-bodied hunter that hovers over ponds.
+DROMEDARY|Animals|A camel with a single hump.
+DUNGEON|Places|A dark prison beneath a castle.
+EBONY|Materials|A dense black wood used for piano keys.
+ECHO|Sound|A noise that bounces back to you.
+ELIXIR|Medicine|A magical potion said to cure all ills.
+EMBROIDERY|Textiles|Decorative needlework on cloth.
+EMPEROR|People|The ruler of many lands.
+EQUATOR|Geography|An imaginary line around the middle of the Earth.
+ESPRESSO|Drinks|A small, strong shot of coffee.
+ESTUARY|Geography|The wide mouth where a river meets the tide.
+EUCALYPTUS|Plants|An Australian tree whose leaves feed koalas.
+EXCAVATE|History|To dig carefully for buried remains.
+FERRET|Animals|A slender pet related to the weasel.
+FIREFLY|Insects|A beetle that glows in the dark.
+FLINT|Materials|A hard stone that sparks when struck.
+FLOTILLA|Seafaring|A small group of ships.
+FORGE|Industry|A furnace where metal is heated and shaped.
+FORTRESS|Buildings|A stronghold built to resist attack.
+FOUNDRY|Industry|A factory where molten metal is cast.
+FRIGATE|Seafaring|A fast, medium-sized warship.
+GALAXY|Astronomy|A vast system of billions of stars.
+GALLEON|Seafaring|A large Spanish sailing ship of old.
+GARLAND|Celebrations|A wreath or string of flowers.
+GAZELLE|Animals|A small, fast antelope of African plains.
+GINGERBREAD|Food|A spiced biscuit often cut into little men.
+GLADIATOR|History|A Roman who fought to entertain crowds.
+GOBLET|Kitchenware|A drinking cup with a stem.
+GOBLIN|Fantasy|A small, ugly, mischievous creature.
+GRIFFIN|Fantasy|A beast with an eagle's head and a lion's body.
+GROTTO|Places|A small, picturesque cave.
+GUILLOTINE|History|A falling blade used during the French Revolution.
+HARPOON|Weapons|A barbed spear on a rope for hunting whales.
+HARPSICHORD|Music|A keyboard instrument that plucks its strings.
+HELICOPTER|Transport|An aircraft lifted by spinning rotors.
+HERON|Birds|A long-legged bird that stands still to fish.
+HIBERNATE|Animals|To sleep through the cold months.
+HICKORY|Plants|A tough American wood used for smoking meat.
+HOLOGRAM|Science|A three-dimensional image made with lasers.
+HORIZON|Landscape|The line where earth seems to meet sky.
+HURRICANE|Weather|A violent tropical storm over the Atlantic.
+HYDRA|Fantasy|A many-headed serpent slain by Hercules.
+HYENA|Animals|A scavenger with a cackling laugh.
+IGUANA|Animals|A large lizard with a spiny crest.
+INFERNO|Fire|A huge and uncontrolled blaze.
+ISTHMUS|Geography|A thin strip of land joining two larger ones.
+JACKAL|Animals|A doglike scavenger of Africa and Asia.
+JAGUAR|Animals|A spotted big cat of South America.
+JASMINE|Plants|A climber with sweet-smelling white flowers.
+JESTER|People|A fool who entertained a royal court.
+JUGGLER|People|A performer who keeps several balls in the air.
+KAYAK|Transport|A covered boat moved with a double-ended paddle.
+KRAKEN|Fantasy|A colossal sea monster of Norse legend.
+LABORATORY|Science|A room for conducting experiments.
+LACQUER|Materials|A glossy varnish applied to wood.
+LANDSLIDE|Landscape|A sudden fall of earth down a slope.
+LAVENDER|Plants|A fragrant purple herb used in sachets.
+LEOPARD|Animals|A spotted cat that drags its prey up trees.
+LICHEN|Plants|A crusty growth found on rocks and bark.
+LIGHTHOUSE|Navigation|A coastal tower that warns ships.
+LIMERICK|Writing|A humorous verse of five lines.
+LYNX|Animals|A wild cat with tufted ears.
+MACAROON|Food|A small sweet made with coconut or almonds.
+MAHOGANY|Materials|A reddish-brown tropical hardwood.
+MANDOLIN|Music|A small, pear-shaped relative of the lute.
+MANGROVE|Plants|A tropical tree with roots in salty water.
+MANSION|Buildings|A very large, grand house.
+MARATHON|Sport|A race of just over 26 miles.
+MARIONETTE|Toys|A puppet worked by strings.
+MARMALADE|Food|A preserve made from Seville oranges.
+MASQUERADE|Celebrations|A ball at which guests hide their faces.
+MAUSOLEUM|Buildings|A grand building that houses tombs.
+MEDALLION|Accessories|A large round pendant.
+MENAGERIE|Animals|A private collection of exotic beasts.
+METRONOME|Music|A ticking device that keeps the beat.
+MICROSCOPE|Science|An instrument that magnifies tiny things.
+MINARET|Architecture|The slender tower of a mosque.
+MINOTAUR|Fantasy|The bull-headed monster of Crete.
+MINSTREL|People|A wandering medieval singer.
+MOLASSES|Food|Thick, dark syrup left over from sugar making.
+MONASTERY|Buildings|A home for monks.
+MONOCLE|Accessories|A single lens worn over one eye.
+MOSQUITO|Insects|A biting fly that can spread malaria.
+MUSKET|Weapons|A long gun used by early infantry.
+MUSTANG|Animals|A wild horse of the American West.
+NARWHAL|Sea life|An Arctic whale with a spiral tusk.
+NEBULA|Astronomy|A glowing cloud of gas and dust in space.
+NECTAR|Plants|The sugary liquid that attracts bees.
+NUTMEG|Food|A spice grated over custard.
+OBSIDIAN|Materials|Black glass formed from cooled lava.
+ORACLE|People|A priestess who foretold the future.
+ORCHID|Plants|An exotic, delicate houseplant.
+OTTER|Animals|A playful river mammal that eats fish.
+PAPRIKA|Food|A red spice made from ground peppers.
+PARACHUTE|Travel|A fabric canopy that slows a fall.
+PARAPET|Architecture|A low wall along the edge of a roof.
+PELICAN|Birds|A fishing bird with a stretchy throat pouch.
+PENINSULA|Geography|Land almost surrounded by water.
+PHARAOH|History|A ruler of ancient Egypt.
+PHOENIX|Fantasy|A bird reborn from its own ashes.
+PISTACHIO|Food|A pale green nut in a split shell.
+PLATEAU|Geography|A high, level stretch of land.
+PLATYPUS|Animals|An egg-laying mammal with a duck-like bill.
+POLYGON|Shapes|A flat figure with many straight sides.
+POMEGRANATE|Food|A fruit packed with juicy red seeds.
+PORCUPINE|Animals|A rodent covered in long quills.
+PORTCULLIS|Architecture|A heavy grating lowered to block a castle gate.
+PUFFIN|Birds|A seabird with a bright, striped beak.
+PYRAMID|Structures|A tomb with sloping sides that meet at a point.
+QUARTZ|Materials|A common mineral used in watches.
+QUICKSAND|Landscape|Wet, loose ground that swallows the unwary.
+QUILL|Writing|A pen made from a feather.
+RAVINE|Landscape|A narrow valley with steep sides.
+RHUBARB|Food|Tart pink stalks baked in crumbles.
+SAMURAI|History|A warrior of feudal Japan.
+SAPPHIRE|Materials|A precious blue gemstone.
+SAXOPHONE|Music|A curved brass instrument beloved of jazz.
+SCORPION|Animals|An arachnid with a sting in its tail.
+SILO|Farming|A tall tower for storing grain.
+STALACTITE|Landscape|A stone spike hanging from a cave roof.
+STENCIL|Art|A cut-out template for painting shapes.
+TELESCOPE|Astronomy|An instrument for viewing distant stars.`;
 
 const challenging = `
 PARADOX|Logic|A seemingly contradictory statement that may be true.
@@ -308,7 +608,107 @@ REDUNDANT|Quality|No longer needed.
 SCRUTINY|Study|Close and critical examination.
 STOIC|Personal traits|Enduring pain without complaint.
 SUBTERFUGE|Secrecy|A trick used to hide your aim.
-VOLATILE|Chemistry|Liable to change suddenly or evaporate easily.`;
+VOLATILE|Chemistry|Liable to change suddenly or evaporate easily.
+ABRASIVE|Personal traits|Harsh and rough in manner.
+ABUNDANT|Quality|Existing in large quantities.
+ACCOLADE|Competition|An award or expression of praise.
+ACQUIESCE|Decisions|To agree without protest, if reluctantly.
+ACRIMONY|Emotion|Bitterness and ill feeling.
+ADVERSARY|Competition|An opponent or enemy.
+AFFABLE|Personal traits|Friendly and easy to talk to.
+ALLEGORY|Writing|A story whose characters stand for deeper ideas.
+ALLEVIATE|Medicine|To make pain or hardship easier to bear.
+ALLUSION|Language|An indirect reference to something.
+ALTRUISTIC|Personal traits|Selflessly concerned for others.
+ANIMOSITY|Emotion|Strong hostility.
+ANTITHESIS|Comparison|The exact opposite.
+APATHY|Emotion|A complete lack of interest or concern.
+APPREHENSIVE|Emotion|Worried about what may happen.
+ARBITRARY|Decisions|Based on whim rather than reason.
+ARCHAIC|Time|Very old or old-fashioned.
+ARROGANT|Personal traits|Convinced of one's own superiority.
+ASPIRE|Ideas|To hope to achieve something great.
+AUTONOMY|Decisions|The freedom to govern oneself.
+BANAL|Quality|Boringly ordinary and unoriginal.
+BEGRUDGE|Emotion|To resent someone's good fortune.
+BENIGN|Medicine|Gentle, or not harmful to health.
+BIASED|Decisions|Unfairly favouring one side.
+BLATANT|Quality|Done openly and without shame.
+BOISTEROUS|Personal traits|Noisy, lively and full of energy.
+BRUSQUE|Communication|Abrupt to the point of rudeness.
+CALAMITY|Chance|A sudden, terrible disaster.
+CAMARADERIE|People|Good fellowship among friends.
+CANDID|Communication|Open, honest and direct.
+CATHARSIS|Emotion|Relief that comes from releasing strong feelings.
+CAUSTIC|Chemistry|Able to burn, or bitingly sarcastic.
+CENSURE|Communication|To criticise severely and formally.
+CHAGRIN|Emotion|Annoyance mixed with embarrassment.
+CHRONIC|Time|Lasting for a long time.
+COHERENT|Logic|Clear, connected and easy to follow.
+COLLOQUIAL|Language|Used in casual, everyday speech.
+COMPULSORY|Decisions|Required by rule or law.
+CONDESCENDING|Personal traits|Talking down to people.
+CONSENSUS|Decisions|General agreement within a group.
+CONTEMPT|Emotion|The feeling that someone deserves no respect.
+CONVOLUTED|Quality|Needlessly complicated and twisted.
+CORROBORATE|Truth|To support a claim with evidence.
+CREDULOUS|Personal traits|Too ready to believe things.
+CULPABLE|Truth|Deserving blame.
+DAUNTING|Emotion|Seeming difficult enough to frighten you.
+DEARTH|Quality|A scarcity of something.
+DEFERENCE|Personal traits|Humble respect for another's judgement.
+DELUGE|Weather|A great flood or downpour.
+DERELICT|Buildings|Abandoned and falling to ruin.
+DERISION|Humour|Mocking laughter or scorn.
+DESPONDENT|Emotion|Low in spirits from loss of hope.
+DETRIMENTAL|Quality|Causing harm or damage.
+DEVIOUS|Secrecy|Using underhand methods to get one's way.
+DISCERN|Study|To recognise or perceive clearly.
+DISDAIN|Emotion|To look down on as unworthy.
+DISPARITY|Comparison|A great and often unfair difference.
+DORMANT|Time|Temporarily inactive, like a quiet volcano.
+DUBIOUS|Truth|Hesitating or open to doubt.
+DWINDLE|Quality|To shrink gradually away.
+ELATED|Emotion|Overjoyed and in high spirits.
+EMBELLISH|Art|To decorate, or add invented details.
+EMULATE|Competition|To try to equal by copying.
+ENDEAVOUR|Actions|To try hard to do something.
+ENTHRAL|Emotion|To hold someone completely spellbound.
+EPITOME|Comparison|A perfect example of a type.
+ERRATIC|Movement|Irregular and hard to predict.
+EUPHEMISM|Language|A mild phrase used in place of a blunt one.
+EVASIVE|Communication|Avoiding a direct answer.
+EXACTING|Personal traits|Making great demands on skill or care.
+EXTRAVAGANT|Luxury|Spending far more than is sensible.
+FALLACY|Logic|A mistaken belief or faulty argument.
+FEASIBLE|Logic|Possible and practical to do.
+FERVENT|Emotion|Passionately intense.
+FICKLE|Personal traits|Always changing one's mind or loyalties.
+FORLORN|Emotion|Sad, lonely and abandoned.
+FRUGAL|Money|Careful not to spend or waste.
+GRUELLING|Quality|Extremely tiring and demanding.
+HINDRANCE|Actions|Something that gets in the way.
+HOSTILE|Personal traits|Unfriendly and ready to fight.
+HUMILITY|Personal traits|Freedom from pride.
+IMPARTIAL|Decisions|Treating all sides equally.
+IMPETUOUS|Personal traits|Acting quickly without thinking.
+INDIGNANT|Emotion|Angry at something unfair.
+INDULGENT|Personal traits|Generously lenient, or given to treats.
+INGENIOUS|Ideas|Cleverly original and inventive.
+JEOPARDY|Chance|Danger of loss or harm.
+LENIENT|Personal traits|Not strict when punishing.
+MALLEABLE|Materials|Easily hammered or bent into shape.
+NOVICE|People|A beginner at something.
+OBSTINATE|Personal traits|Stubbornly refusing to budge.
+OSTRACISE|People|To shut someone out of a group.
+PARODY|Humour|A comic imitation of a serious work.
+PRUDENT|Personal traits|Wisely careful about the future.
+RENDEZVOUS|Secrecy|A meeting at an arranged time and place.
+RHETORIC|Language|The art of persuasive speaking.
+SCEPTIC|People|Someone who doubts accepted beliefs.
+SPONTANEOUS|Actions|Done on impulse, without planning.
+SUPERFLUOUS|Quality|More than is needed.
+TRIVIAL|Quality|Of very little importance.`;
 
 const obscure = `
 PETRICHOR|Weather|The earthy scent of rain on dry ground.

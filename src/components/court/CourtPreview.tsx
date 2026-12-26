@@ -35,7 +35,14 @@ import {
   type Settings,
 } from "@/lib/court/engine";
 import { defaultLevel, levels, shuffle } from "@/lib/court/words";
-import { difficultyHelp, modeHelp, suggestionHelp, summary } from "@/lib/court/hints";
+import {
+  adaptiveHelp,
+  bonusHelp,
+  difficultyHelp,
+  modeHelp,
+  suggestionHelp,
+  summary,
+} from "@/lib/court/hints";
 import { readySound } from "@/lib/court/sound";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 /** Shared courts need a server to referee: development, `build:host` or `build:cloud`. */
@@ -674,6 +681,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
   const [house, setHouse] = useState("Jade");
   const [level, setLevel] = useState(String(defaultLevel));
   const [bypass, setBypass] = useState(false);
+  const [adaptive, setAdaptive] = useState(false);
   const [assists, setAssists] = useState<Assists>({});
   return (
     <>
@@ -808,7 +816,9 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                 </p>
               </>
             )}
-            <label className="field-label">{crowned ? "Suggested words" : "Word difficulty"}</label>
+            <label className="field-label">
+              {crowned ? "Suggested words" : adaptive ? "Starting difficulty" : "Word difficulty"}
+            </label>
             <Select value={level} onValueChange={setLevel}>
               <SelectTrigger aria-label={crowned ? "Suggested words" : "Word difficulty"}>
                 <SelectValue />
@@ -822,8 +832,21 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
               </SelectContent>
             </Select>
             <p className="settings-description">
-              {crowned && suggestionHelp} {difficultyHelp}
+              {crowned && suggestionHelp} {difficultyHelp} {!crowned && bonusHelp}
             </p>
+            {!crowned && (
+              <>
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={adaptive}
+                    onChange={(event) => setAdaptive(event.target.checked)}
+                  />{" "}
+                  Adaptive difficulty
+                </label>
+                <p className="settings-description">{adaptiveHelp}</p>
+              </>
+            )}
             <label className="field-label">
               {mode === "Royal Rotation" ? "Rotations" : "Rounds"}
             </label>
@@ -861,6 +884,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                   teammates,
                   level: Number(level),
                   bypass,
+                  adaptive: adaptive && !crowned,
                   assists,
                 })
               }

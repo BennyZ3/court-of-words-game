@@ -1,4 +1,5 @@
 import { colourGuess, distance, submitSample, type Player, type SampleRound } from "./sample";
+import { collections, levels } from "./word-list";
 
 export const modes = [
   "Royal Rotation",
@@ -111,6 +112,8 @@ export type Settings = {
   /** One of the round choices for the mode. */
   rounds: number;
   bypass: boolean;
+  /** Let the difficulty follow how each round goes, where the game picks the words. */
+  adaptive: boolean;
   assists: Assists;
   house: string;
   teammates: string[];
@@ -147,6 +150,11 @@ const emptyAward = (): Award => ({
   guesses: 0,
   discovered: 0,
 });
+/** Extra points per level above Familiar, in percent, for words the game chose itself. */
+export const levelBonus = 10;
+const levelOf = new Map(
+  collections.flatMap((list, level) => list.map(({ word }) => [word, level] as const)),
+);
 export function createRound(
   secret: string,
   monarch: string,
@@ -165,8 +173,13 @@ export function createRound(
     pendingPoints: 0,
     ...(assists.colourClues && { placed: [], fresh: [0] }),
   });
+  // Monarchs know the word and may type their own, so only the game's choices earn extra.
+  const level = monarch ? undefined : levelOf.get(secret);
+  const extra = (level ?? 0) * levelBonus;
   return {
     secret,
+    /** Percent added to letters and solves. Missing from rounds saved before it existed. */
+    extra: extra as number | undefined,
     monarch,
     assists,
     teams: teammates !== false,
@@ -186,7 +199,17 @@ export function createRound(
     frozenScores: null as Player[] | null,
     awards: Object.fromEntries(roster.map((player) => [player.id, emptyAward()])),
     cooldown: {} as Record<string, number>,
-    feed: [] as Entry[],
+    feed: (level === undefined
+      ? []
+      : [
+          {
+            id: "",
+            kind: "system",
+            points: 0,
+            side: -1,
+            text: `Difficulty: ${levels[level]}${extra ? ` · +${extra}% points` : ""}`,
+          },
+        ]) as Entry[],
     /** What this round calls each house in public announcements. */
     houseNames: ["Your house", "Rival house"],
     discoveries: [] as {
@@ -408,7 +431,8 @@ export function guess(
   const discoveries = hiddenPositions(round, board).filter((index) =>
     round.assists?.colourClues ? text[index] === round.secret[index] : index < endIndex,
   );
-  const points = discoveries.length * 10 + (discoveries.length >= 3 ? 10 : 0) + grace;
+  const worth = (points: number) => Math.round((points * (100 + (round.extra ?? 0))) / 100);
+  const points = worth(discoveries.length * 10 + (discoveries.length >= 3 ? 10 : 0) + grace);
   if (result.solved) {
     const already =
       round.teams &&
@@ -426,14 +450,14 @@ export function guess(
       for (const current of round.boards) current.frozen = true;
       award.discovered += discoveries.length;
       award.letters += points;
-      award.completion = 100;
+      award.completion = worth(100);
       const solver = round.teams
         ? round.houseNames[team]
         : round.roster.find((player) => player.id === id)!.name;
       announce(round, `${solver} solved first! Further guesses are private.`);
     } else if (!already) {
       const delay = round.elapsed - round.awards[round.first]!.solvedAt!;
-      award.completion = delay <= 3 ? 80 : delay <= 6 ? 60 : 40;
+      award.completion = worth(delay <= 3 ? 80 : delay <= 6 ? 60 : 40);
     }
   } else if (!round.first) {
     award.discovered += discoveries.length;

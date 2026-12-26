@@ -4,6 +4,7 @@ import { Bot, Copy, Share2 } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import type { Player } from "@/lib/court/sample";
 import { houses, modes } from "@/lib/court/engine";
+import { seenWords } from "@/lib/court/seen";
 import { levels } from "@/lib/court/word-list";
 import { Avatar } from "./Avatar";
 import { Btn } from "./CourtPreview";
@@ -12,6 +13,8 @@ import { AssistOptions } from "./Assistance";
 import { CourtMenu } from "./CourtMenu";
 import { SharedRound } from "./SharedRound";
 import {
+  adaptiveHelp,
+  bonusHelp,
   bypassHelp,
   difficultyHelp,
   lobbyStatus,
@@ -109,6 +112,7 @@ export default function SharedCourt({
         shape: profile.shape,
         expression: profile.expression,
         accessory: profile.accessory,
+        seen: seenWords(),
         code,
         action: code ? "join" : "create",
       });
@@ -288,7 +292,11 @@ export default function SharedCourt({
                   </select>
                 </label>
                 <label>
-                  {crowned ? "Suggested words" : "Word difficulty"}
+                  {crowned
+                    ? "Suggested words"
+                    : view.adaptive
+                      ? "Starting difficulty"
+                      : "Word difficulty"}
                   <select
                     value={view.level}
                     onChange={(event) => set({ level: Number(event.target.value) })}
@@ -301,8 +309,21 @@ export default function SharedCourt({
                   </select>
                 </label>
                 <p className="settings-description">
-                  {crowned && suggestionHelp} {difficultyHelp}
+                  {crowned && suggestionHelp} {difficultyHelp} {!crowned && bonusHelp}
                 </p>
+                {!crowned && (
+                  <>
+                    <label className="check-label">
+                      <input
+                        type="checkbox"
+                        checked={!!view.adaptive}
+                        onChange={(event) => set({ adaptive: event.target.checked })}
+                      />{" "}
+                      Adaptive difficulty
+                    </label>
+                    <p className="settings-description">{adaptiveHelp}</p>
+                  </>
+                )}
                 {teams &&
                   [0, 1].map((index) => (
                     <label key={index}>
@@ -330,7 +351,10 @@ export default function SharedCourt({
                     Shuffle houses
                   </Btn>
                 )}
-                <AssistOptions chosen={view.assists} onChange={(assists) => set({ assists })} />
+                <AssistOptions
+                  chosen={view.assists ?? {}}
+                  onChange={(assists) => set({ assists })}
+                />
                 {crowned && (
                   <label className="check-label">
                     <input

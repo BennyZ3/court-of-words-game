@@ -1,3 +1,4 @@
+import { levelBonus } from "@/lib/court/engine";
 import { useRef } from "react";
 import { CircleHelp } from "lucide-react";
 import { summary } from "@/lib/court/hints";
@@ -48,7 +49,8 @@ export function HowToPlay() {
           <p>
             Each new letter is worth 10 points, plus 10 more for finding three or more at once.
             Solving first earns 100. Everyone else then has 10 seconds to solve it too, for 40 to 80
-            points.
+            points. In The Royal Oracle and Rival Houses, harder words are worth more: {levelBonus}%
+            extra for each level above Familiar.
           </p>
         </section>
         <section>

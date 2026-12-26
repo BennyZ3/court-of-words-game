@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Crown, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import { decrees, total } from "@/lib/court/engine";
+import { rememberWord } from "@/lib/court/seen";
 import { deal, definitions } from "@/lib/court/words";
 import { guessFeedback, nudge, hasGuessed, rememberGuess } from "@/lib/court/hints";
 import { Avatar, type Mood } from "./Avatar";
@@ -185,6 +186,7 @@ function Reveal({
     .filter((player) => here.has(player.id) && player.points === best)
     .map((player) => player.name)
     .join(" & ");
+  useEffect(() => rememberWord(game.answer), [game.answer]);
   const houses = game.houseScores;
   const victory = houses
     ? houses[0] === houses[1]
@@ -227,6 +229,7 @@ function Reveal({
           {game.prophecy &&
             `Prophecy: ${name(game.prophecy)}${game.prophecy === game.first ? " (+15)" : ""}`}
         </p>
+        {game.shift && <p className="level-shift">{game.shift}</p>}
         {groups.map((group) => (
           <section key={group.title}>
             {group.title && (

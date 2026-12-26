@@ -1,5 +1,7 @@
 # Court of Words
 
+See [how the game has grown](CHANGELOG.md).
+
 Plan Court of Words, a mobile-first, real-time social word game for 4-10 guests. Read the attached game brief or project instructions first. If unavailable, ask for the brief. The visual reference is a local scripted demo, not multiplayer. Preserve its dark emerald board, crown, tactile letter tiles, colourful faces and combined guess/chat feed. Use the brief where demo behaviour differs.
 
 Do not write code yet. Walk through four strangers joining by QR, finishing a Royal Rotation round and discovering matching guesses. Propose the smallest playable slice and a phased plan covering all four modes, including split-board Rival Houses. Explain how Lovable Cloud or another compatible backend can keep answers private, settle simultaneous guesses, advance deadlines without a host tab, isolate team feeds and recover disconnected players. List any external service, licensing, usage cost or hosting constraint before proceeding. Flag unresolved choices separately from agreed rules. Wait for approval.
@@ -101,6 +103,12 @@ same thing on this computer.
 
 All four work with bots and with 2-10 people: Seize the Crown, Royal Rotation, The Royal Oracle and
 Rival Houses. The host can add bots to a shared court, in the lobby or mid-match. A house scores the sum of its players' points, whatever its size.
+
+The Royal Oracle and Rival Houses can use adaptive difficulty: a comfortable solve steps the next word
+up a level, a close call stays put and a word left mostly hidden steps down (`src/lib/court/adaptive.ts`).
+Those two modes also pay 10% more points for each level above Familiar.
+Suggested words are in `src/lib/court/word-list.ts`. A court never repeats one, and words a player's
+device has seen revealed lately come up about a tenth as often.
 
 Guesser assistance is optional in every mode: colour clues, a letter tracker, guessing any word, rescue
 letters, an opening category and a "so close" nudge. The tracker and any-word guesses need colour clues: letters guessed in the right place turn over anywhere on the

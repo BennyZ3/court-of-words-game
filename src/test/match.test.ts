@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { exportRooms, importRooms, roomCommand } from "../lib/court/rooms.server";
 import { createRound, guess, houseEarnings, tick, type Round } from "../lib/court/engine";
 import { earned, honourHelp, honours, record, type Tally } from "../lib/court/honours";
+import { adapt } from "../lib/court/adaptive";
 import { related } from "../lib/court/lookup";
 import { collections } from "../lib/court/word-list";
 import { definitions, draw, spoils } from "../lib/court/words";
@@ -301,10 +302,10 @@ describe("Words and saving", () => {
     }
     throw Error("Take a Chance was never dealt.");
   });
-  it("offers 100 distinct words a level, whose clues never contain them or a close relative", () => {
+  it("offers plenty of distinct words a level, whose clues never contain them or a close relative", () => {
     const all = collections.flat();
-    expect(collections.map((level) => level.length)).toEqual([100, 100, 100, 100, 100]);
-    expect(new Set(all.map(({ word }) => word)).size).toBe(500);
+    expect(collections.map((level) => level.length)).toEqual([200, 300, 200, 100, 100]);
+    expect(new Set(all.map(({ word }) => word)).size).toBe(900);
     for (const { word, category, definition } of all) {
       expect(word).toMatch(/^[A-Z]{4,}$/);
       expect(`${category} ${definition}`.toUpperCase()).not.toContain(word);
@@ -730,5 +731,147 @@ describe("Guesser assistance", () => {
       }
       expect(view.canStart).toBe(false);
     }
+  });
+});
+
+describe("Words seen before", () => {
+  it("come up far less often, but still can", () => {
+    const familiar = collections[0]!.map(({ word }) => word);
+    const seen = familiar.slice(0, 100);
+    let repeats = 0;
+    for (let index = 0; index < 1000; index++)
+      repeats += draw(0, [], seen).filter((word) => seen.includes(word)).length;
+    // Evenly drawn it would be about 1500 of 3000; a tenth as likely makes it about 275.
+    expect(repeats).toBeGreaterThan(100);
+    expect(repeats).toBeLessThan(500);
+    expect(draw(0, [], familiar)).toHaveLength(3);
+  });
+  it("are gathered from everyone who joins, ignoring anything unknown", () => {
+    const host = roomCommand({ action: "create", name: "A", seen: ["CANDLE", "NOTAWORD"] }, now);
+    const { code } = host.view;
+    roomCommand({ action: "join", code, name: "B", seen: ["CANDLE", "MEADOW"] }, now);
+    expect(JSON.parse(exportRooms(now, code)).rooms[0].seen).toEqual(["CANDLE", "MEADOW"]);
+  });
+});
+
+describe("Adaptive difficulty", () => {
+  const secretOf = (code: string) =>
+    JSON.parse(exportRooms(now, code)).rooms[0].game.round.secret as string;
+  const levelOf = (word: string) =>
+    collections.findIndex((level) => level.some((item) => item.word === word));
+  const begin = (settings: object = {}, size = 2) => {
+    const all = court(size, {
+      mode: "The Royal Oracle",
+      level: 1,
+      rounds: 6,
+      adaptive: true,
+      ...settings,
+    });
+    all.run(0, "start");
+    const solve = () => all.run(0, "guess", { text: secretOf(all.code) });
+    const finish = () => reveal(all.run(0, "sync"));
+    const next = () => {
+      all.run(0, "next");
+      return levelOf(secretOf(all.code));
+    };
+    return { ...all, solve, finish, next };
+  };
+  it("steps up after a comfortable solve and says so", () => {
+    for (const mode of ["The Royal Oracle", "Rival Houses"]) {
+      const { run, solve, wait, finish, next } = begin({ mode });
+      expect(active(run(0, "sync")).feed[0]!.text).toBe("Difficulty: Curious · +10% points");
+      wait(20);
+      solve();
+      wait(12);
+      expect(finish().shift).toBe("Stepping up to Challenging: solved with time to spare.");
+      expect(next()).toBe(2);
+    }
+  });
+  it("stays put after a late solve", () => {
+    const { solve, wait, finish, next } = begin();
+    wait(95);
+    solve();
+    wait(12);
+    expect(finish().shift).toContain("Staying on Curious: solved, but only just");
+    expect(next()).toBe(1);
+  });
+  it("steps down when little was found, and stops at the easiest level", () => {
+    const { wait, finish, next } = begin();
+    wait(121);
+    expect(finish().shift).toBe("Stepping down to Familiar: too few letters found.");
+    expect(next()).toBe(0);
+    wait(121);
+    expect(finish().shift).toContain("Staying on Familiar");
+    expect(next()).toBe(0);
+  });
+  it("weighs near misses, and discounts letters nobody earned", () => {
+    const roster = players.slice(0, 2).map((player) => ({ ...player, points: 0 }));
+    const play = (word: string, assists = {}) => {
+      const round = createRound("CANDLE", "", roster, false, "", [], {}, assists);
+      expect(guess(round, roster[0]!.id, word, () => true)).toBe("");
+      tick(round, 121);
+      return adapt(1, round, () => false).level;
+    };
+    expect(play("CANDY")).toBe(1);
+    expect(play("CAT")).toBe(0);
+    expect(play("CAT", { rescue: true })).toBe(0);
+  });
+  it("does not step up for a bot", () => {
+    const roster = players.slice(0, 2).map((player) => ({ ...player, points: 0 }));
+    const round = createRound("CANDLE", "", roster);
+    guess(round, roster[1]!.id, "CANDLE", () => true);
+    tick(round, 121);
+    expect(adapt(1, round, (id) => id === roster[1]!.id).level).toBe(1);
+  });
+  it("leaves the level alone when off, or when players choose the words", () => {
+    const { solve, wait, finish, next } = begin({ adaptive: false });
+    solve();
+    wait(12);
+    expect(finish().shift).toBeUndefined();
+    expect(next()).toBe(1);
+    const crowned = court(2, { mode: "Seize the Crown", adaptive: true });
+    crowned.run(0, "start");
+    expect(JSON.parse(exportRooms(now, crowned.code)).rooms[0].game.level).toBeUndefined();
+  });
+});
+
+describe("Harder words", () => {
+  const roster = players.slice(0, 3).map((player) => ({ ...player, points: 0 }));
+  const [ann, ben, cat] = roster.map(({ id }) => id) as [string, string, string];
+  /** One player finds a letter and solves; another solves within three seconds. */
+  const play = (word: string, monarch = "") => {
+    const round = createRound(word, monarch, roster);
+    expect(guess(round, ann, word.slice(0, 2), () => true)).toBe("");
+    tick(round, 2);
+    guess(round, ann, word, () => true);
+    tick(round, 4);
+    guess(round, ben, word, () => true);
+    return round;
+  };
+  it("pay 10% more a level when the game picks them", () => {
+    const expected = [
+      ["CANDLE", 100, 80],
+      ["GLACIER", 110, 88],
+      ["PARADOX", 120, 96],
+      ["PETRICHOR", 130, 104],
+      ["SUSURRUS", 140, 112],
+    ] as const;
+    for (const [word, first, second] of expected) {
+      const { awards, extra } = play(word);
+      expect([awards[ann]!.completion, awards[ben]!.completion]).toEqual([first, second]);
+      const found = 10 + (word.length - 2) * 10 + 10;
+      expect(awards[ann]!.letters).toBe(Math.round((found * (100 + extra!)) / 100));
+    }
+  });
+  it("pay the usual points when a Monarch picks them", () => {
+    const round = play("SUSURRUS", cat);
+    expect(round.awards[ann]!.completion).toBe(100);
+    expect(round.feed.some(({ text }) => text.startsWith("Difficulty"))).toBe(false);
+  });
+  it("keep the old points in rounds saved before the change", () => {
+    const round = createRound("SUSURRUS", "", roster);
+    delete (round as { extra?: number | undefined }).extra;
+    guess(round, ann, "SUSURRUS", () => true);
+    expect(round.awards[ann]!.completion).toBe(100);
   });
 });
