@@ -450,3 +450,82 @@ describe("Small courts", () => {
     expect(reveal(run(0, "sync")).awards[id(0)]!.bonus).toBe(15);
   });
 });
+
+describe("Bots in shared courts", () => {
+  it("are added and removed by the host only, always ready, up to ten seats", () => {
+    const { run, id } = court(2);
+    expect(() => run(1, "bot")).toThrow("Host only");
+    for (let index = 0; index < 8; index++) run(0, "bot");
+    const view = run(0, "sync");
+    expect(view.canStart).toBe(true);
+    expect(view.members.filter((member) => member.bot)).toHaveLength(8);
+    expect(new Set(view.members.map((member) => member.name)).size).toBe(10);
+    expect(() => run(0, "bot")).toThrow("full");
+    const bot = view.members.find((member) => member.bot)!;
+    expect(() => run(1, "report", { player: bot.id })).toThrow("another player");
+    expect(run(0, "remove", { player: bot.id }).members).toHaveLength(9);
+    expect(run(0, "sync").host).toBe(id(0));
+  });
+  it("play every mode through with one person, wearing the crown in turn", () => {
+    for (const mode of ["Seize the Crown", "Royal Rotation", "The Royal Oracle", "Rival Houses"]) {
+      const { run, id, wait } = court(1, { mode });
+      for (let index = 0; index < 3; index++) run(0, "bot");
+      let view = run(0, "start");
+      let rounds = 0;
+      let guesses = 0;
+      let botReigns = 0;
+      while (view.game && rounds < 10) {
+        rounds++;
+        if (view.game.monarch === id(0))
+          run(0, "lock", { text: ["CANDLE", "BUTTON", "GARDEN"][rounds - 1] });
+        else if (view.game.monarch) {
+          botReigns++;
+          wait(3);
+          expect(run(0, "sync").game).toMatchObject({ phase: "selection", options: [] });
+          wait(1);
+          expect(active(run(0, "sync")).secret).toBeUndefined();
+        }
+        wait(121);
+        const seen = reveal(run(0, "sync"));
+        for (const award of Object.values(seen.awards)) guesses += award.guesses;
+        expect(seen.results).toHaveLength(4);
+        view = run(0, "next");
+      }
+      expect(rounds).toBe(mode === "Royal Rotation" ? 4 : 2);
+      if (mode === "Royal Rotation") expect(botReigns).toBe(3);
+      expect(guesses).toBeGreaterThan(5);
+      expect(view.members.filter((member) => member.ready)).toHaveLength(3);
+      expect(run(0, "ready", { ready: true }).canStart).toBe(true);
+    }
+  });
+  it("join a match under way, survive a restart and never guess for people", () => {
+    const { code, run, id, wait } = court(2);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE" });
+    const { members } = run(0, "bot");
+    const bot = members.find((member) => member.bot)!.id;
+    wait(20);
+    const seen = active(run(0, "sync"));
+    expect(seen.scores).toHaveLength(2);
+    expect(seen.feed.filter((entry) => entry.kind === "guess")).toHaveLength(0);
+    const saved = exportRooms(now, code);
+    run(1, "leave");
+    run(0, "leave");
+    importRooms(saved, now);
+    wait(11, [0]);
+    expect(run(0, "sync").members.find((member) => member.id === bot)).toMatchObject({
+      bot: true,
+      connected: true,
+    });
+    expect(run(0, "sync").host).toBe(id(0));
+  });
+  it("never become host, and a court of only bots closes", () => {
+    const { code, run, id } = court(2);
+    run(0, "bot");
+    expect(run(0, "sync").members).toHaveLength(3);
+    run(0, "leave");
+    expect(run(1, "sync").host).toBe(id(1));
+    run(1, "leave");
+    expect(() => roomCommand({ action: "join", code }, now)).toThrow("not found");
+  });
+});

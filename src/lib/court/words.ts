@@ -131,18 +131,24 @@ export function dictionary(entries: string[]) {
   };
 }
 export type Dictionary = ReturnType<typeof dictionary>;
-export function advance(round: Round, now: number, words: Dictionary) {
-  const bots = round.roster.filter((player) => player.id !== "you" && player.id !== round.monarch);
+/** Moves a round on to `now`, with the bots guessing and playing Decrees along the way. */
+export function advance(
+  round: Round,
+  now: number,
+  words: Dictionary,
+  isBot = (id: string) => id !== "you",
+) {
+  const bots = round.roster.filter((player) => isBot(player.id) && player.id !== round.monarch);
   for (let second = Math.floor(round.elapsed) + 1; second <= now && !round.done; second++) {
     tick(round, second);
     if (round.done) break;
-    if (round.monarch && round.monarch !== "you" && [6, 18, 48, 66].includes(second)) {
+    if (round.monarch && isBot(round.monarch) && [6, 18, 48, 66].includes(second)) {
       const card = round.cards.find(
         (item) => (second !== 6 || item === "early") && canPlay(round, item),
       );
       if (card) playCard(round, card);
     }
-    if (second % 4) continue;
+    if (second % 4 || !bots.length) continue;
     const bot = bots[Math.floor(Math.random() * bots.length)]!;
     const board = round.boards[side(round, bot.id)]!;
     const remaining = round.secret.length - board.prefix.length;

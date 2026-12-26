@@ -53,6 +53,16 @@ export function randomLook(): Look {
     accessory: pick(accessories),
   };
 }
+const guests = ["Iris", "Otto", "Rose", "Hugo"];
+/** A name and look for a new bot, avoiding names already in the court. */
+export function newBot(taken: string[]): Look & { name: string } {
+  const names = taken.map((name) => name.toLowerCase());
+  const free = [
+    ...players.filter((player) => player.id !== "you"),
+    ...guests.map((name) => ({ name, ...randomLook() })),
+  ].find(({ name }) => !names.includes(name.toLowerCase()));
+  return free ?? { name: "Bot", ...randomLook() };
+}
 export type Player = Look & { id: string; name: string; points: number };
 export const players: Player[] = [
   {

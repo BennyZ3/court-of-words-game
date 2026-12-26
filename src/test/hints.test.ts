@@ -19,7 +19,7 @@ const lobby = (size: number, changes: Record<string, object> = {}, extra: object
   ...extra,
 });
 it("says exactly what the lobby is waiting for", () => {
-  expect(lobbyStatus(lobby(1))).toBe("Need 1 more player to start.");
+  expect(lobbyStatus(lobby(1))).toBe("Need 1 more player to start. Invite a friend or add a bot.");
   expect(lobbyStatus(lobby(2))).toContain("Start the match");
   expect(lobbyStatus(lobby(2, { Ava: { house: 0 } }, { mode: "Rival Houses" }))).toContain(
     "Each house needs",

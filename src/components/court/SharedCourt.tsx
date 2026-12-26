@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Share2 } from "lucide-react";
+import { Bot, Copy, Share2 } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import type { Player } from "@/lib/court/sample";
 import { houses, modes } from "@/lib/court/engine";
@@ -208,7 +208,7 @@ export default function SharedCourt({
                         {member.id === view.host ? " · Host" : ""}
                       </strong>
                       <span>
-                        {member.connected ? "Connected" : "Offline"}
+                        {member.bot ? "Bot" : member.connected ? "Connected" : "Offline"}
                         {teams && ` · House ${view.houses[member.house]}`}
                       </span>
                     </div>
@@ -236,6 +236,15 @@ export default function SharedCourt({
                   </div>
                 ))}
               </div>
+              {host && (
+                <button
+                  className="text-button add-bot"
+                  disabled={busy || view.members.length >= 10}
+                  onClick={() => void send("bot")}
+                >
+                  <Bot size={16} /> Add a bot
+                </button>
+              )}
               <p className="lobby-status" role="status">
                 {lobbyStatus(view)}
               </p>

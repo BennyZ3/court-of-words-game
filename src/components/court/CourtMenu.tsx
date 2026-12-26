@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Users } from "lucide-react";
+import { Bot, Users } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import { Avatar } from "./Avatar";
 import { Btn } from "./CourtPreview";
@@ -55,30 +55,34 @@ export function CourtMenu({
                 {member.id === view.me && " · You"}
               </strong>
               <small>
-                {member.connected ? "Connected" : "Offline"}
+                {member.bot ? "Bot" : member.connected ? "Connected" : "Offline"}
                 {member.silenced && " · Chat muted by the court"}
                 {member.reports > 0 && ` · Reported by ${member.reports}`}
               </small>
             </div>
-            {member.id !== view.me && (
+            {member.id !== view.me && (!member.bot || hosting) && (
               <div className="court-menu-actions">
-                <button
-                  type="button"
-                  aria-pressed={muted.includes(member.id)}
-                  aria-label={`${muted.includes(member.id) ? "Unmute" : "Mute"} ${member.name}`}
-                  onClick={() => onMute(member.id)}
-                >
-                  {muted.includes(member.id) ? "Unmute" : "Mute"}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={member.reported}
-                  aria-label={`${member.reported ? "Withdraw report of" : "Report"} ${member.name}`}
-                  disabled={busy}
-                  onClick={() => void send("report", { player: member.id })}
-                >
-                  {member.reported ? "Reported" : "Report"}
-                </button>
+                {!member.bot && (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={muted.includes(member.id)}
+                      aria-label={`${muted.includes(member.id) ? "Unmute" : "Mute"} ${member.name}`}
+                      onClick={() => onMute(member.id)}
+                    >
+                      {muted.includes(member.id) ? "Unmute" : "Mute"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={member.reported}
+                      aria-label={`${member.reported ? "Withdraw report of" : "Report"} ${member.name}`}
+                      disabled={busy}
+                      onClick={() => void send("report", { player: member.id })}
+                    >
+                      {member.reported ? "Reported" : "Report"}
+                    </button>
+                  </>
+                )}
                 {hosting && (
                   <button
                     type="button"
@@ -93,6 +97,16 @@ export function CourtMenu({
             )}
           </section>
         ))}
+        {hosting && view.game && view.members.length < 10 && (
+          <button
+            type="button"
+            className="text-button"
+            disabled={busy}
+            onClick={() => void send("bot")}
+          >
+            <Bot size={16} /> Add a bot
+          </button>
+        )}
         <p>
           Mute hides someone’s chat from you. Reports go to the host, and enough of them mute that
           player for everyone.

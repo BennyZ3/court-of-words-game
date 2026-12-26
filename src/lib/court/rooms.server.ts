@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { accessories, colours, expressions, shapes, type Player } from "./sample";
+import { accessories, colours, expressions, newBot, shapes, type Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
 import { categories, lookUp, type Found } from "./lookup";
 import { honours, record, sharedGuesses, type Tally } from "./honours";
 import { offensive } from "./language.server";
 import entries from "an-array-of-english-words/index.json";
 import {
+  advance,
   dictionary,
   draw,
   deal,
@@ -47,6 +48,7 @@ const command = z.object({
     "ready",
     "leave",
     "remove",
+    "bot",
     "report",
     "settings",
     "house",
@@ -91,6 +93,8 @@ const command = z.object({
 });
 type Mode = (typeof modes)[number];
 type Seat = Player & {
+  /** Played by the server: always here, always ready, never the host. */
+  bot?: boolean;
   seen: number;
   ready: boolean;
   house: number;
@@ -136,9 +140,13 @@ const drafts = new Map<string, DraftEvidence>();
 const lifetime = 86400000;
 const maxRooms = 500;
 const away = 10000;
+/** How long a bot takes to choose its secret word. */
+const botChoice = 4000;
 
 const oracleOnly = (room: Room) => room.mode === "The Royal Oracle" || room.mode === "Rival Houses";
-const present = (seat: Seat | undefined, now: number) => !!seat && now - seat.seen < away;
+const present = (seat: Seat | undefined, now: number) =>
+  !!seat && (!!seat.bot || now - seat.seen < away);
+const people = (room: Room) => [...room.seats.values()].filter((seat) => !seat.bot);
 const seatOf = (room: Room, id: string) => [...room.seats.values()].find((seat) => seat.id === id);
 
 function offer(room: Room) {
@@ -253,10 +261,17 @@ function advanceClock(room: Room, now: number) {
   const game = room.game;
   if (!game) return;
   const expiry = game.started + selectionSeconds * 1000;
-  if (!game.round && now >= expiry) lock(room, game, shuffle(game.options)[0]!, expiry);
+  if (!game.round && seatOf(room, game.monarch)?.bot && now >= game.started + botChoice) {
+    const others = [...room.seats.values()].filter((seat) => seat.id !== game.monarch);
+    const prediction = others.length > 1 ? shuffle(others)[0]!.id : "";
+    lock(room, game, game.options[0]!, now, prediction);
+  } else if (!game.round && now >= expiry) lock(room, game, shuffle(game.options)[0]!, expiry);
   else if (!game.round && !present(seatOf(room, game.monarch), now)) passCrown(room, game, now);
   if (game.round && !game.round.done) {
-    tick(game.round, (now - game.started) / 1000);
+    const time = (now - game.started) / 1000;
+    if (people(room).length < room.seats.size)
+      advance(game.round, time, words(), (id) => !!seatOf(room, id)?.bot);
+    else tick(game.round, time);
     if (game.round.done) settle(room, game, game.round);
   }
 }
@@ -360,15 +375,14 @@ function dropSeat(room: Room, key: string, now: number) {
   if (!seat) return;
   room.seats.delete(key);
   drafts.delete(seat.id);
-  if (!room.seats.size) {
+  const left = people(room);
+  if (!left.length) {
     rooms.delete(room.code);
     return;
   }
   for (const other of room.seats.values())
     other.reports = other.reports.filter((id) => id !== seat.id);
-  if (room.host === seat.id)
-    room.host = ([...room.seats.values()].find((other) => present(other, now)) ??
-      [...room.seats.values()][0]!)!.id;
+  if (room.host === seat.id) room.host = (left.find((other) => present(other, now)) ?? left[0]!).id;
   const game = room.game;
   if (!game) return;
   game.queue = game.queue.filter((id) => id !== seat.id);
@@ -378,7 +392,7 @@ function dropSeat(room: Room, key: string, now: number) {
 function endMatch(room: Room) {
   delete room.game;
   for (const seat of room.seats.values()) {
-    seat.ready = false;
+    seat.ready = !!seat.bot;
     drafts.delete(seat.id);
   }
 }
@@ -389,14 +403,14 @@ function maintain(room: Room, now: number) {
     return;
   }
   advanceClock(room, now);
-  const seats = [...room.seats.values()];
+  const seats = people(room);
   const host = seats.find((seat) => seat.id === room.host);
   if (!host || now - host.seen >= 30000)
     room.host = seats.find((seat) => present(seat, now))?.id ?? seats[0]!.id;
 }
 /** Two or more players, and at least half of the others, silence a reported player's chat. */
 const silenced = (room: Room, seat: Seat) =>
-  seat.reports.length >= Math.max(2, Math.ceil((room.seats.size - 1) / 2));
+  seat.reports.length >= Math.max(2, Math.ceil((people(room).length - 1) / 2));
 function snapshot(room: Room, seat: Seat, now: number) {
   const hosting = seat.id === room.host;
   const members = [...room.seats.values()].map((member) => ({
@@ -407,6 +421,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     expression: member.expression,
     accessory: member.accessory,
     points: member.points,
+    bot: !!member.bot,
     ready: member.ready,
     house: member.house,
     connected: present(member, now),
@@ -463,6 +478,35 @@ function smallerHouse(room: Room) {
   const seats = [...room.seats.values()];
   const first = seats.filter((seat) => seat.house === 0).length;
   return first > seats.length - first ? 1 : 0;
+}
+/** Seats someone. Late arrivals watch the current round and play from the next one. */
+function addSeat(
+  room: Room,
+  key: string,
+  { name, shape, expression, accessory, colour }: Omit<Player, "id" | "points">,
+  now: number,
+  bot = false,
+) {
+  if (room.seats.size >= 10) throw Error("Court is full.");
+  const id = crypto.randomUUID();
+  if (!room.host) room.host = id;
+  room.seats.set(key, {
+    id,
+    name,
+    shape,
+    expression,
+    accessory,
+    colour,
+    bot,
+    ready: bot,
+    points: 0,
+    seen: now,
+    house: smallerHouse(room),
+    reports: [],
+  });
+  if (!room.game) return;
+  room.game.names[id] = name;
+  if (room.mode === "Royal Rotation") room.game.queue.push(id);
 }
 type Request = z.infer<typeof command>;
 /** Things the host arranges in the lobby. */
@@ -629,40 +673,22 @@ export function roomCommand(input: unknown, now = Date.now()) {
   const room = rooms.get(code);
   if (!room) throw new GoneError("Court not found or expired.");
   const token = joining ? crypto.randomUUID() : request.token;
-  if (joining) {
-    if (room.seats.size >= 10) throw Error("Court is full.");
-    const id = crypto.randomUUID();
-    if (!room.host) room.host = id;
-    room.seats.set(token, {
-      id,
-      name: request.name,
-      shape: request.shape,
-      expression: request.expression,
-      accessory: request.accessory,
-      colour: request.colour,
-      ready: false,
-      points: 0,
-      seen: now,
-      house: smallerHouse(room),
-      reports: [],
-    });
-    // Late arrivals watch the current round and play from the next one.
-    if (room.game) {
-      room.game.names[id] = request.name;
-      if (room.mode === "Royal Rotation") room.game.queue.push(id);
-    }
-  }
+  if (joining) addSeat(room, token, request, now);
   const seat = room.seats.get(token);
   if (!seat) throw new GoneError("Your seat has gone. Join again.");
   seat.seen = room.updated = now;
   if (request.action === "leave") dropSeat(room, token, now);
-  else if (request.action === "remove") {
+  else if (request.action === "bot") {
+    if (seat.id !== room.host) throw Error("Host only.");
+    const names = [...room.seats.values()].map(({ name }) => name);
+    addSeat(room, crypto.randomUUID(), newBot(names), now, true);
+  } else if (request.action === "remove") {
     if (seat.id !== room.host) throw Error("Host only.");
     for (const [key, player] of room.seats)
       if (player.id === request.player && player !== seat) dropSeat(room, key, now);
   } else if (request.action === "report") {
     const player = seatOf(room, request.player);
-    if (!player || player === seat) throw Error("Choose another player.");
+    if (!player || player === seat || player.bot) throw Error("Choose another player.");
     player.reports = player.reports.includes(seat.id)
       ? player.reports.filter((id) => id !== seat.id)
       : [...player.reports, seat.id];

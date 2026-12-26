@@ -36,7 +36,8 @@ export function lobbyStatus({
   members: Pick<RoomView["members"][number], "id" | "name" | "house" | "ready" | "connected">[];
 }) {
   const missing = minPlayers - members.length;
-  if (missing > 0) return `Need ${missing} more player${missing === 1 ? "" : "s"} to start.`;
+  if (missing > 0)
+    return `Need ${missing} more player${missing === 1 ? "" : "s"} to start.${me === host ? " Invite a friend or add a bot." : ""}`;
   if (
     mode === "Rival Houses" &&
     [0, 1].some((house) => !members.some((member) => member.house === house))
