@@ -203,13 +203,13 @@ describe("Every mode, shared", () => {
     expect(run(0, "shuffle").canStart).toBe(true);
     expect(() => run(0, "settings", { houses: ["Jade", "Jade"] })).toThrow("different");
   });
-  it("scales the larger house's discoveries but not its completions", () => {
+  it("adds up each house's points without adjusting for its size", () => {
     const round = createRound("CANDLE", "", players.slice(0, 5), ["leo", "ava", "you"]);
     guess(round, "leo", "CANDY", () => true);
     guess(round, "mia", "CANDY", () => true);
-    expect(houseEarnings(round)).toEqual([27, 40]);
+    expect(houseEarnings(round)).toEqual([40, 40]);
     guess(round, "ava", "CANDLE", () => true);
-    expect(houseEarnings(round)[0]).toBe(Math.round((60 * 2) / 3) + 100);
+    expect(houseEarnings(round)[0]).toBe(160);
   });
 });
 

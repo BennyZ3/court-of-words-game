@@ -359,21 +359,11 @@ export function guess(
   }
   return "";
 }
-/**
- * What each house earned this round. Discovery points in the larger house are scaled down to the
- * smaller one's size, so numbers alone cannot win. Completion bonuses are never scaled.
- */
+/** What each house earned this round: its players' points, whatever the size of the house. */
 export function houseEarnings(round: Round) {
-  const members = [0, 1].map((team) =>
-    round.roster.filter((player) => side(round, player.id) === team),
+  return [0, 1].map((team) =>
+    round.roster
+      .filter((player) => side(round, player.id) === team)
+      .reduce((points, player) => points + total(round.awards[player.id]!), 0),
   );
-  const smaller = Math.min(...members.map((list) => list.length));
-  return members.map((list) => {
-    const sum = (pick: (award: Award) => number) =>
-      list.reduce((points, player) => points + pick(round.awards[player.id]!), 0);
-    return (
-      Math.round((sum((award) => award.letters) * smaller) / (list.length || 1)) +
-      sum((award) => award.completion)
-    );
-  });
 }
