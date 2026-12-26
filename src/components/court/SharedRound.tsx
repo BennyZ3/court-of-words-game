@@ -373,7 +373,10 @@ function Play({
         : "YOUR GUESS";
   return (
     <>
-      <section className={`game-stage ${game.first ? "stage-countdown" : ""}`}>
+      <section
+        className={`game-stage ${game.first ? "stage-countdown" : ""}`}
+        data-house={teams ? view.houses[house] : undefined}
+      >
         <div className="stage-top">
           <span>
             Round {game.turn}/{game.limit}

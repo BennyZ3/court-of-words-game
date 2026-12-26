@@ -42,7 +42,7 @@
   background: var(--court-deep);
 }
 .house-heading span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .house-heading[data-house="Ruby"] {
@@ -56,6 +56,19 @@
 }
 .house-heading[data-house="Amethyst"] {
   --house: #bb93ee;
+}
+/* The stage takes the colour of the player's own house; Jade is the usual green. */
+.game-stage[data-house="Ruby"] {
+  --stage: #741d33;
+}
+.game-stage[data-house="Amber"] {
+  --stage: #74460c;
+}
+.game-stage[data-house="Sapphire"] {
+  --stage: #1b437f;
+}
+.game-stage[data-house="Amethyst"] {
+  --stage: #4f2f7a;
 }
 .rank-list .house-heading ~ .rank-row {
   padding-block: 6px;
@@ -94,10 +107,13 @@
     padding-block: 8px;
   }
   .stage-top:has(.discovery-sound) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto auto;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto auto;
   }
   .stage-top:has(.discovery-sound + .discovery-sound) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto auto auto;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto auto auto;
+  }
+  .stage-top > :first-child {
+    white-space: nowrap;
   }
   .stage-middle {
     padding-block: 0;
@@ -146,6 +162,7 @@
     min-width: 0;
   }
   .feed-name {
+    flex: none;
     max-width: 28%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -157,12 +174,12 @@
   }
   .clue-bar progress {
     width: 50px;
-    accent-color: #006e57;
+    accent-color: var(--court-gold);
   }
   .local-crown {
     padding: 8px 12px;
     margin-top: 8px;
-    font-size: 12px;
+    font-size: 13px;
     flex: none;
     max-height: min(210px, 32dvh);
     overflow: auto;
@@ -178,7 +195,7 @@
     margin-right: auto;
   }
   .decree-toolbar > button {
-    font-size: 12px;
+    font-size: 13px;
     padding: 5px 0;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -243,7 +260,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: bold;
     color: var(--court-ink);
     white-space: nowrap;
@@ -357,7 +374,7 @@
       padding-block: 4px;
     }
     .clue-bar {
-      font-size: 12px;
+      font-size: 13px;
     }
     .feed-row,
     .system-message {
@@ -432,7 +449,7 @@
     gap: 4px;
   }
   .court-app .decree-card {
-    font-size: 12px;
+    font-size: 13px;
     padding: 6px 3px;
     gap: 3px;
   }
@@ -757,7 +774,7 @@
   background: var(--honour);
   color: #15251d;
   font:
-    bold 11px Arial,
+    bold 12px Arial,
     sans-serif;
 }
 .court-app .royal-honours p {
@@ -905,5 +922,25 @@
 @media (max-width: 420px) {
   .court-app .shape-picker {
     gap: 8px 1px;
+  }
+}
+/* One word per row on phones, so long words are never split. */
+@media (max-width: 480px) {
+  .court-app .word-options {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .court-app .word-options button {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 11px 14px;
+  }
+  .court-app .word-options small {
+    margin: 0;
+    white-space: nowrap;
   }
 }

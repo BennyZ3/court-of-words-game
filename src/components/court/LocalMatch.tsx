@@ -432,7 +432,10 @@ function Board({
   }
   return (
     <>
-      <section className={`game-stage ${round.first ? "stage-countdown" : ""}`}>
+      <section
+        className={`game-stage ${round.first ? "stage-countdown" : ""}`}
+        data-house={round.teams ? settings.house : undefined}
+      >
         <div className="stage-top">
           <span>
             Round {number}/{limit}

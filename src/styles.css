@@ -166,6 +166,10 @@
   --court-soft: #a2b7b0;
   --court-emerald: #095844;
   --court-gold: #ffda5b;
+  /* Gold for words and icons, dark enough to read in the light theme. */
+  --court-gold-ink: #ffda5b;
+  /* Letter tiles take their shadows from whatever stage they stand on. */
+  --stage: var(--court-emerald);
   --court-mint: #83edc7;
   --court-outline: #0b1412;
   --court-line: #35423e;
@@ -188,6 +192,7 @@
   --court-outline: #a0b5a5;
   --court-shadow: #b7c5af;
   --court-mint: #14634c;
+  --court-gold-ink: #856000;
   --court-gold-wash: #f1e6ac;
   --court-dot: #c6d6c2;
 }
@@ -266,16 +271,19 @@
 .brand-crown {
   width: 34px;
   height: 34px;
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   fill: var(--court-gold);
 }
 .brand-dot {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .header-right {
   display: flex;
   gap: 16px;
   align-items: center;
+}
+.court-app small {
+  font-size: 13px;
 }
 .room-chip {
   display: flex;
@@ -285,7 +293,7 @@
   border-radius: 6px;
   padding: 6px 11px;
   color: var(--court-soft);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.3px;
 }
 .live-dot {
@@ -318,16 +326,16 @@
   align-items: center;
   gap: 7px;
   padding: 5px 12px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.4px;
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   border: 1px solid var(--court-gold-wash);
   border-radius: 5px;
   background: var(--court-deep);
 }
 .context-copy {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--court-soft);
 }
 .players-context {
@@ -336,13 +344,14 @@
   align-items: center;
   margin-left: auto;
   color: var(--court-soft);
-  font-size: 11px;
+  font-size: 13px;
 }
 .game-stage {
+  --stage: var(--court-emerald);
   border: 2px solid var(--court-outline);
   border-radius: 10px;
   overflow: hidden;
-  background: var(--court-emerald);
+  background: var(--stage);
   color: var(--court-tile);
   box-shadow: 0 5px 0 var(--court-shadow);
 }
@@ -378,8 +387,8 @@
   font-family: monospace;
   font-size: 16px;
   font-weight: bold;
-  border: 1px solid #4b7b68;
-  background: var(--court-outline);
+  border: 1px solid color-mix(in srgb, var(--stage) 70%, #fff);
+  background: color-mix(in srgb, var(--stage) 40%, #06100d);
   color: var(--court-tile);
   padding: 6px 10px;
   border-radius: 6px;
@@ -392,7 +401,7 @@
   padding: 8px 25px 23px;
 }
 .stage-eyebrow {
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 1.5px;
   color: #bedbcc;
 }
@@ -414,7 +423,7 @@
   color: #0c2520;
   border-radius: 7px;
   box-shadow:
-    0 5px 0 #092e23,
+    0 5px 0 color-mix(in srgb, var(--stage) 50%, #000),
     inset 0 -4px 0 #dfdecd;
   font:
     bold 43px Georgia,
@@ -425,22 +434,22 @@
 .letter-tile.newest {
   background: var(--court-gold);
   box-shadow:
-    0 5px 0 #092e23,
+    0 5px 0 color-mix(in srgb, var(--stage) 50%, #000),
     inset 0 -4px 0 #d8ad32;
   transform: translateY(-3px);
 }
 .letter-tile.unknown {
-  background: #2e7862;
+  background: color-mix(in srgb, var(--stage) 84%, #fff);
   box-shadow:
-    0 5px 0 #092e23,
-    inset 0 -3px 0 #24634f;
-  border-color: #144531;
+    0 5px 0 color-mix(in srgb, var(--stage) 50%, #000),
+    inset 0 -3px 0 color-mix(in srgb, var(--stage) 92%, #fff);
+  border-color: color-mix(in srgb, var(--stage) 70%, #000);
   color: var(--court-tile);
 }
 .letter-tile.unknown i {
   height: 2px;
   width: 15px;
-  background: #94bbab;
+  background: color-mix(in srgb, var(--stage) 40%, #fff);
   position: absolute;
   bottom: 21px;
 }
@@ -450,18 +459,18 @@
   justify-content: center;
   gap: 6px;
   color: #c3ddd0;
-  font-size: 11px;
+  font-size: 13px;
 }
 .clue-bar {
-  background: #fae7a0;
-  color: #293825;
+  background: color-mix(in srgb, var(--stage) 68%, #06100d);
+  color: var(--court-tile);
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 11px 23px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  border-top: 1px solid #0b392b;
+  border-top: 1px solid #0000004d;
 }
 .clue-bar > span {
   display: flex;
@@ -478,9 +487,6 @@
 .stage-countdown .clock {
   color: var(--court-gold);
   border-color: var(--court-gold);
-}
-.stage-countdown .clue-bar {
-  background: var(--court-gold);
 }
 .game-columns {
   display: grid;
@@ -511,11 +517,11 @@
   font-weight: bold;
 }
 .standings-heading svg {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .standings-heading > span,
 .panel-title > span {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
   margin-left: auto;
 }
@@ -548,7 +554,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 8px;
+  font-size: 12px;
   color: var(--court-soft);
   font-weight: normal;
 }
@@ -565,7 +571,7 @@
   opacity: 0.65;
 }
 .standings-foot svg {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   margin: 0 auto 10px;
 }
 .standings-mobile {
@@ -647,7 +653,7 @@
 }
 .feed-heading > span {
   color: var(--court-soft);
-  font-size: 11px;
+  font-size: 13px;
   margin-left: auto;
 }
 .feed-heading .icon-button {
@@ -673,7 +679,7 @@
   background: var(--court-deep);
   border-bottom: 1px solid var(--court-line);
   color: var(--court-mint);
-  font-size: 11px;
+  font-size: 13px;
 }
 .system-message svg {
   flex: none;
@@ -687,7 +693,7 @@
   border-bottom: 1px solid var(--court-line);
 }
 .feed-name {
-  font-size: 12px;
+  font-size: 13px;
   min-width: 35px;
 }
 .guess-word {
@@ -701,7 +707,7 @@
   font-weight: normal;
 }
 .chat-text {
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .points {
@@ -710,7 +716,7 @@
   background: var(--court-deep);
   border: 1px solid var(--court-line);
   padding: 2px 7px;
-  font-size: 11px;
+  font-size: 13px;
   border-radius: 4px;
   white-space: nowrap;
 }
@@ -719,7 +725,7 @@
   gap: 12px;
   padding: 10px 18px;
   background: var(--court-deep);
-  font-size: 11px;
+  font-size: 13px;
 }
 .feed-tools button {
   color: var(--court-soft);
@@ -760,7 +766,7 @@
   padding: 5px 12px 4px;
 }
 .composer-input label {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   color: var(--court-soft);
 }
@@ -796,7 +802,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--court-soft);
-  font-size: 9px;
+  font-size: 13px;
   padding-top: 7px;
 }
 .composer-feedback {
@@ -804,14 +810,14 @@
   align-items: center;
   gap: 5px;
   color: var(--court-mint);
-  font-size: 11px;
+  font-size: 13px;
   margin-bottom: 8px !important;
 }
 .app-footer {
   display: flex;
   justify-content: space-between;
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 12px;
   margin: 24px 0 10px;
   opacity: 0.6;
 }
@@ -838,7 +844,7 @@
   background: #16201bf5;
   box-shadow: 0 4px 20px #0005;
   padding: 10px 15px;
-  font-size: 10px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .preview-toggle > span:first-of-type {
@@ -866,7 +872,7 @@
   font-size: 13px;
 }
 .preview-menu p {
-  font-size: 10px;
+  font-size: 13px;
   color: #b4c8ba;
   margin: 7px 0 12px;
 }
@@ -880,7 +886,7 @@
   border: 1px solid #536358;
   border-radius: 4px;
   padding: 5px 7px;
-  font-size: 9px;
+  font-size: 13px;
 }
 .preview-shortcuts button.active {
   color: #ffda5b;
@@ -889,7 +895,7 @@
 .simulation-controls {
   margin: 16px 0 0;
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 13px;
 }
 .simulation-controls summary {
   display: flex;
@@ -924,7 +930,7 @@
   align-items: center;
   gap: 7px;
   color: var(--court-mint);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.7px;
   text-transform: uppercase;
   font-weight: bold;
@@ -949,7 +955,7 @@
   padding: 12px 17px;
   border: 1px solid var(--court-outline);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: bold;
   min-height: 43px;
   transition:
@@ -973,7 +979,7 @@
 }
 .field-label {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: bold;
   margin: 19px 0 9px;
 }
@@ -982,12 +988,12 @@
   align-items: center;
   gap: 7px;
   color: var(--court-mint);
-  font-size: 11px;
+  font-size: 13px;
   padding: 4px 0;
 }
 .fineprint {
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 12px !important;
   display: flex;
   align-items: center;
@@ -1009,7 +1015,7 @@
   margin: 25px 0;
 }
 .intro h1 em {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .intro p {
   color: var(--court-soft);
@@ -1028,13 +1034,13 @@
 }
 .intro-faces > span:last-child {
   margin-left: 9px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-ink);
 }
 .intro-faces b {
   font-weight: normal;
   color: var(--court-soft);
-  font-size: 9px;
+  font-size: 13px;
 }
 .welcome-tiles .tiles {
   justify-content: flex-start;
@@ -1069,7 +1075,7 @@
   font-size: 15px;
 }
 .profile-preview > div > span {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
 }
 .colour-picker {
@@ -1113,7 +1119,7 @@
 }
 .join-form {
   margin-top: 12px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .join-form > div {
   display: flex;
@@ -1159,7 +1165,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
 }
 .lobby-player .is-you {
@@ -1171,7 +1177,7 @@
   align-items: center;
   gap: 5px;
   color: var(--court-mint);
-  font-size: 10px;
+  font-size: 13px;
 }
 .panel-bottom {
   display: flex;
@@ -1180,7 +1186,7 @@
   padding: 20px;
 }
 .panel-bottom p {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
 }
 .lobby-side {
@@ -1213,7 +1219,7 @@
 }
 .invite-body small {
   color: var(--court-soft);
-  font-size: 8px;
+  font-size: 13px;
   letter-spacing: 1.4px;
 }
 .court-code {
@@ -1232,7 +1238,7 @@
   padding-right: 0;
 }
 .settings-description {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--court-soft);
   margin-top: 12px !important;
 }
@@ -1242,7 +1248,7 @@
 .check-label {
   display: flex;
   gap: 8px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
   margin: 18px 0;
   align-items: center;
@@ -1270,7 +1276,7 @@
   align-items: center;
   gap: 7px;
   color: var(--court-mint);
-  font-size: 11px;
+  font-size: 13px;
 }
 .word-options {
   display: grid;
@@ -1303,14 +1309,14 @@
 }
 .word-options small {
   color: var(--court-soft);
-  font-size: 9px;
+  font-size: 13px;
   margin-top: 7px;
 }
 .word-selected {
   position: absolute;
   bottom: 7px;
   right: 8px;
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .selection-panel > .text-button {
   margin: 16px 0;
@@ -1320,7 +1326,7 @@
   align-items: center;
   gap: 13px;
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 13px;
 }
 .selection-divider::before,
 .selection-divider::after {
@@ -1340,7 +1346,7 @@
   border-radius: 7px;
 }
 .prediction-box > svg {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   flex: none;
 }
 .prediction-box > div {
@@ -1353,7 +1359,7 @@
 }
 .prediction-box p {
   color: var(--court-soft);
-  font-size: 11px;
+  font-size: 13px;
   margin: 6px 0 12px;
 }
 .selection-actions {
@@ -1363,7 +1369,7 @@
 }
 .private-note {
   color: var(--court-mint);
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 8px !important;
 }
 .monarch-console {
@@ -1380,16 +1386,16 @@
   flex: 1;
 }
 .monarch-console svg {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   flex: none;
 }
 .monarch-console span {
-  font-size: 9px;
+  font-size: 13px;
   color: var(--court-soft);
 }
 .monarch-console strong {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--court-ink);
   margin-top: 3px;
 }
@@ -1402,7 +1408,7 @@
 }
 .house-selector > span {
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 13px;
   margin-right: 7px;
 }
 .house-selector button {
@@ -1412,7 +1418,7 @@
   border: 1px solid var(--court-line);
   border-radius: 4px;
   padding: 5px 9px;
-  font-size: 10px;
+  font-size: 13px;
   background: var(--court-deep);
 }
 .house-selector button.active {
@@ -1424,7 +1430,7 @@
   border-color: var(--court-line);
 }
 .private-feed-label {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-mint);
   display: flex;
   align-items: center;
@@ -1448,7 +1454,7 @@
   margin: 24px 0;
 }
 .reveal-stage p {
-  font-size: 12px;
+  font-size: 13px;
 }
 .reveal-stage em {
   opacity: 0.7;
@@ -1458,7 +1464,7 @@
   display: block;
   margin-top: 8px;
   color: #c4dccf;
-  font-size: 9px;
+  font-size: 13px;
 }
 .results-grid {
   display: grid;
@@ -1473,9 +1479,9 @@
   padding: 22px;
 }
 .solver-highlight > div > span {
-  font-size: 8px;
+  font-size: 13px;
   letter-spacing: 1.4px;
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .solver-highlight h2 {
   font:
@@ -1485,7 +1491,7 @@
 }
 .solver-highlight p {
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 13px;
 }
 .solver-highlight > strong {
   margin-left: auto;
@@ -1502,14 +1508,14 @@
   grid-template-columns: 1.5fr 1fr 1fr 1fr;
   padding: 11px 0;
   border-top: 1px solid var(--court-line);
-  font-size: 11px;
+  font-size: 13px;
 }
 .score-table > div > *:not(:first-child) {
   text-align: right;
 }
 .score-table-label {
   color: var(--court-soft);
-  font-size: 9px !important;
+  font-size: 13px !important;
 }
 .monarch-result {
   display: flex;
@@ -1518,12 +1524,12 @@
   padding: 20px;
   border-top: 1px solid var(--court-line);
   margin-top: 15px;
-  color: var(--court-gold);
-  font-size: 11px;
+  color: var(--court-gold-ink);
+  font-size: 13px;
 }
 .monarch-result strong {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
   font-weight: normal;
   margin-top: 3px;
@@ -1540,7 +1546,7 @@
   border: 1px solid var(--court-line);
   background: var(--court-deep);
   border-radius: 50%;
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   margin: 0 auto 20px;
 }
 .shared-panel h2 {
@@ -1550,7 +1556,7 @@
   margin: 17px 0;
 }
 .shared-panel p {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.9;
   color: var(--court-soft);
 }
@@ -1568,11 +1574,11 @@
   margin: 22px 0;
 }
 .shared-avatars > span {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .shared-panel small {
   color: var(--court-soft);
-  font-size: 9px;
+  font-size: 13px;
 }
 .page-actions {
   display: flex;
@@ -1587,7 +1593,7 @@
   gap: 4px;
 }
 .gold-icon {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   margin-bottom: 12px;
 }
 .podium {
@@ -1614,7 +1620,7 @@
 }
 .podium-person > span:not(.face) {
   color: var(--court-soft);
-  font-size: 11px;
+  font-size: 13px;
 }
 .podium-person > div {
   width: 100%;
@@ -1632,14 +1638,14 @@
   height: 118px;
   background: var(--court-gold-wash);
   border-color: #9c853b;
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
 }
 .podium-person.first > div svg {
   display: inline;
   margin-right: 8px;
 }
 .podium-person.first > svg {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   margin-bottom: 12px;
 }
 .podium-person.third > div {
@@ -1669,16 +1675,16 @@
   border-top: 1px solid var(--court-line);
 }
 .honour-row > svg {
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   width: 22px;
 }
 .honour-row strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .honour-row span {
   display: block;
   color: var(--court-soft);
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 4px;
 }
 .stat-grid {
@@ -1694,7 +1700,7 @@
   color: var(--court-mint);
 }
 .stat-grid span {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--court-soft);
 }
 .recovery-panel {
@@ -1711,7 +1717,7 @@
   border: 1px solid var(--court-line);
   border-radius: 50%;
   background: var(--court-deep);
-  color: var(--court-gold);
+  color: var(--court-gold-ink);
   margin: 0 auto 25px;
 }
 .recovery-panel h1 {
@@ -1721,7 +1727,7 @@
   margin: 17px 0;
 }
 .recovery-panel p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--court-soft);
   line-height: 1.9;
 }
@@ -1733,7 +1739,7 @@
   padding: 18px 0;
   margin: 20px 0;
   border-block: 1px solid var(--court-line);
-  font-size: 11px;
+  font-size: 13px;
 }
 .recovery-panel > .button-gold {
   margin-top: 23px;
@@ -1756,7 +1762,7 @@
   z-index: 60;
   max-width: 90vw;
   color: var(--court-mint);
-  font-size: 12px;
+  font-size: 13px;
 }
 @media (min-width: 1400px) {
   .court-app {
@@ -1792,14 +1798,14 @@
     padding-inline: 12px;
   }
   .role-tag {
-    font-size: 7px;
+    font-size: 12px;
   }
   .standings-heading {
     padding-inline: 13px;
     gap: 7px;
   }
   .standings-heading h2 {
-    font-size: 12px;
+    font-size: 13px;
   }
   .welcome-wrap {
     padding: 25px 0;
@@ -1859,14 +1865,14 @@
     display: none;
   }
   .players-context {
-    font-size: 10px;
+    font-size: 13px;
   }
   .game-stage {
     border-radius: 8px;
   }
   .stage-top {
     padding: 15px 15px;
-    font-size: 11px;
+    font-size: 13px;
     grid-template-columns: 1fr auto 1fr;
     gap: 6px;
   }
@@ -1888,7 +1894,7 @@
     padding: 6px 12px 19px;
   }
   .stage-eyebrow {
-    font-size: 9px;
+    font-size: 13px;
     letter-spacing: 0.8px;
   }
   .tiles {
@@ -1902,11 +1908,11 @@
     border-radius: 5px;
   }
   .stage-bottom-copy {
-    font-size: 9px;
+    font-size: 13px;
   }
   .clue-bar {
     padding: 10px 13px;
-    font-size: 9px;
+    font-size: 13px;
   }
   .clue-extra {
     display: none !important;
@@ -1928,7 +1934,7 @@
     width: 100%;
     gap: 8px;
     color: var(--court-ink);
-    font-size: 10px;
+    font-size: 13px;
   }
   .standings-mobile > span {
     display: flex;
@@ -1940,11 +1946,11 @@
   }
   .standings-mobile > span:nth-child(2) {
     color: var(--court-soft);
-    font-size: 9px;
+    font-size: 13px;
   }
   .standings-mobile > strong {
     color: var(--court-mint);
-    font-size: 10px;
+    font-size: 13px;
   }
   .standings-heading,
   .standings-foot,
@@ -1965,10 +1971,10 @@
     padding: 12px 13px;
   }
   .feed-heading h2 {
-    font-size: 12px;
+    font-size: 13px;
   }
   .feed-heading > span {
-    font-size: 9px;
+    font-size: 13px;
   }
   .feed-row {
     padding: 11px 13px;
@@ -1977,17 +1983,17 @@
   }
   .system-message {
     padding: 10px 13px;
-    font-size: 10px;
+    font-size: 13px;
   }
   .feed-name {
-    font-size: 11px;
+    font-size: 13px;
     min-width: 27px;
   }
   .guess-word {
-    font-size: 12px;
+    font-size: 13px;
   }
   .chat-text {
-    font-size: 11px;
+    font-size: 13px;
   }
   .feed-messages {
     max-height: 335px;
@@ -2015,7 +2021,7 @@
     font-size: 13px;
   }
   .composer-help {
-    font-size: 8px;
+    font-size: 13px;
   }
   .face {
     width: 27px;
@@ -2026,18 +2032,18 @@
     height: 50px;
   }
   .app-footer {
-    font-size: 8px;
+    font-size: 12px;
     margin-top: 22px;
   }
   .app-footer > span:first-child {
-    font-size: 10px;
+    font-size: 12px;
   }
   .preview-dock {
     bottom: 11px;
   }
   .preview-toggle {
     padding: 9px 12px;
-    font-size: 9px;
+    font-size: 13px;
   }
   .page-heading {
     margin: 27px 0 23px;
@@ -2046,10 +2052,10 @@
     font-size: 32px;
   }
   .page-heading p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .eyebrow {
-    font-size: 8px;
+    font-size: 12px;
     letter-spacing: 1.3px;
   }
   .welcome-wrap {
@@ -2066,7 +2072,7 @@
     margin: 18px 0;
   }
   .intro p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .intro-faces {
     justify-content: center;
@@ -2119,7 +2125,7 @@
     letter-spacing: 0.6px;
   }
   .word-options small {
-    font-size: 8px;
+    font-size: 13px;
   }
   .word-card-icon {
     margin-bottom: 13px;
@@ -2128,7 +2134,7 @@
     margin-bottom: 18px;
   }
   .selection-top > span:first-child {
-    font-size: 10px;
+    font-size: 13px;
   }
   .prediction-box {
     padding: 14px;
@@ -2138,14 +2144,14 @@
     font-size: 17px;
   }
   .prediction-box p {
-    font-size: 10px;
+    font-size: 13px;
   }
   .selection-actions {
     gap: 10px;
   }
   .selection-actions .button-gold,
   .selection-actions .button-secondary {
-    font-size: 11px;
+    font-size: 13px;
     padding-inline: 13px;
   }
   .monarch-console {
@@ -2156,14 +2162,14 @@
     min-width: 120px;
   }
   .monarch-console .button-secondary {
-    font-size: 10px;
+    font-size: 13px;
     min-height: 34px;
   }
   .house-selector {
     gap: 5px;
   }
   .house-selector button {
-    font-size: 9px;
+    font-size: 13px;
     padding: 5px 7px;
   }
   .house-selector > span {
@@ -2181,7 +2187,7 @@
     gap: 4px;
   }
   .reveal-stage p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .results-grid {
     display: flex;
@@ -2199,7 +2205,7 @@
   }
   .page-actions .button-gold,
   .page-actions .button-secondary {
-    font-size: 10px;
+    font-size: 13px;
     padding-inline: 12px;
   }
   .podium {
@@ -2211,7 +2217,7 @@
     font-size: 21px;
   }
   .podium-person > span:not(.face) {
-    font-size: 9px;
+    font-size: 13px;
   }
   .podium-person > div {
     font-size: 26px;
@@ -2232,14 +2238,14 @@
     font-size: 28px;
   }
   .recovery-panel p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .recovery-seat {
     gap: 7px;
-    font-size: 10px;
+    font-size: 13px;
   }
   .recovery-seat .room-chip {
-    font-size: 9px;
+    font-size: 13px;
     padding: 5px;
   }
 }
@@ -2252,10 +2258,10 @@
   }
   .stage-top {
     padding-inline: 10px;
-    font-size: 10px;
+    font-size: 13px;
   }
   .monarch-label {
-    font-size: 10px;
+    font-size: 13px;
   }
   .letter-tile {
     width: 43px;
@@ -2267,13 +2273,13 @@
   }
   .standings-mobile {
     padding: 11px 9px;
-    font-size: 9px;
+    font-size: 13px;
   }
   .standings-mobile > strong {
-    font-size: 9px;
+    font-size: 13px;
   }
   .standings-mobile > span:nth-child(2) {
-    font-size: 8px;
+    font-size: 13px;
   }
   .feed-name {
     min-width: 24px;
@@ -2283,11 +2289,11 @@
     padding-inline: 10px;
   }
   .guess-word {
-    font-size: 11px;
+    font-size: 13px;
   }
   .points {
     padding-inline: 5px;
-    font-size: 10px;
+    font-size: 13px;
   }
   .composer-help > span:last-child {
     display: none;
