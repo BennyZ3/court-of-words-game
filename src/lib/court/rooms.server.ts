@@ -1,7 +1,8 @@
 import { z } from "zod";
-import type { Player } from "./sample";
+import { colours, expressions, shapes, type Player } from "./sample";
 import { inviteOrigins } from "./lan.server";
 import { categories, lookUp, type Found } from "./lookup";
+import { honours, record, sharedGuesses, type Tally } from "./honours";
 import { offensive } from "./language.server";
 import entries from "an-array-of-english-words/index.json";
 import {
@@ -69,8 +70,9 @@ const command = z.object({
   code: z.string().trim().toUpperCase().max(8).default(""),
   token: z.string().max(64).default(""),
   name: z.string().trim().min(1).max(24).default("Guest"),
-  colour: z.enum(["gold", "mint", "lilac", "coral", "blue", "pink"]).default("gold"),
-  shape: z.enum(["arch", "circle", "square"]).default("arch"),
+  colour: z.enum(colours).default("gold"),
+  shape: z.enum(shapes).default("arch"),
+  expression: z.enum(expressions).default("smile"),
   ready: z.boolean().default(false),
   mode: z.enum(modes).optional(),
   rounds: z.number().int().min(1).max(12).optional(),
@@ -93,14 +95,7 @@ type Seat = Player & {
   /** Seats that reported this player's chat. */
   reports: string[];
 };
-type Stats = {
-  guesses: number;
-  discovered: number;
-  solves: number;
-  crown: number;
-  fastest: number;
-};
-type Game = {
+type Game = Tally & {
   turn: number;
   monarch: string;
   reign: number;
@@ -115,9 +110,6 @@ type Game = {
   queue: string[];
   /** Everyone who has played, so people who leave keep their name in the results. */
   names: Record<string, string>;
-  stats: Record<string, Stats>;
-  /** How often two players made the same guess, keyed by both ids. */
-  twins: Record<string, number>;
   houseScores: number[];
 };
 type Room = {
@@ -208,11 +200,12 @@ function lock(
   category?: string,
 ) {
   const seats = [...room.seats.values()];
-  const roster = seats.map(({ id, name, shape, colour, points }) => ({
+  const roster = seats.map(({ id, name, shape, colour, expression, points }) => ({
     id,
     name,
     shape,
     colour,
+    expression,
     points,
   }));
   for (const seat of seats) game.names[seat.id] = seat.name;
@@ -243,46 +236,15 @@ function findClues(game: Game, word: string) {
       found[word] = result;
     });
 }
-/** Guesses more than one person made in a round, with who made them. */
-function sharedGuesses(round: Round) {
-  const by = new Map<string, Set<string>>();
-  for (const { kind, text, id } of round.feed)
-    if (kind === "guess") by.set(text, (by.get(text) ?? new Set()).add(id));
-  return [...by]
-    .filter(([, ids]) => ids.size > 1)
-    .map(([text, ids]) => ({ text, players: [...ids] }));
-}
 function settle(room: Room, game: Game, round: Round) {
   for (const { id, points } of standings(round)) {
     const seat = seatOf(room, id);
     if (seat) seat.points = points;
     drafts.delete(id);
-    const award = round.awards[id]!;
-    const stats = (game.stats[id] ??= {
-      guesses: 0,
-      discovered: 0,
-      solves: 0,
-      crown: 0,
-      fastest: 0,
-    });
-    stats.guesses += award.guesses;
-    stats.discovered += award.discovered;
-    stats.crown += award.survival + award.bonus;
-    if (award.solvedAt !== null) {
-      stats.solves++;
-      const seconds = Math.max(1, Math.round(award.solvedAt));
-      stats.fastest = stats.fastest ? Math.min(stats.fastest, seconds) : seconds;
-    }
   }
+  record(game, round);
   if (round.teams)
     houseEarnings(round).forEach((points, team) => (game.houseScores[team]! += points));
-  for (const { players } of sharedGuesses(round))
-    players.forEach((left, index) => {
-      for (const right of players.slice(index + 1)) {
-        const key = [left, right].sort().join(" ");
-        game.twins[key] = (game.twins[key] ?? 0) + 1;
-      }
-    });
 }
 function advanceClock(room: Room, now: number) {
   const game = room.game;
@@ -305,35 +267,6 @@ function isFinal(room: Room, game: Game) {
     (room.mode === "Rival Houses" &&
       [0, 1].some((house) => !seats.some((seat) => seat.house === house)))
   );
-}
-function honours(game: Game) {
-  const best = (title: string, pick: (stats: Stats) => number, unit: string, lowest = false) => {
-    const scores = Object.entries(game.stats)
-      .map(([id, stats]) => ({ id, value: pick(stats) }))
-      .filter((entry) => entry.value > 0);
-    if (!scores.length) return [];
-    const values = scores.map((entry) => entry.value);
-    const top = lowest ? Math.min(...values) : Math.max(...values);
-    return [
-      {
-        title,
-        players: scores.filter((entry) => entry.value === top).map((entry) => entry.id),
-        detail: `${top} ${unit}${top === 1 ? "" : "s"}`,
-      },
-    ];
-  };
-  const pairs = Object.entries(game.twins).sort((left, right) => right[1] - left[1]);
-  return [
-    ...best("Trailblazer", (stats) => stats.discovered, "letter"),
-    ...best("Wordsmith", (stats) => stats.solves, "solve"),
-    ...best("Lightning Reflexes", (stats) => stats.fastest, "second", true),
-    ...best("Crown Keeper", (stats) => stats.crown, "crown point"),
-    ...pairs.slice(0, 1).map(([key, count]) => ({
-      title: "Mind Twins",
-      players: key.split(" "),
-      detail: `${count} shared guess${count === 1 ? "" : "es"}`,
-    })),
-  ];
 }
 function gameView(room: Room, seat: Seat, now: number) {
   const game = room.game;
@@ -468,6 +401,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     name: member.name,
     colour: member.colour,
     shape: member.shape,
+    expression: member.expression,
     points: member.points,
     ready: member.ready,
     house: member.house,
@@ -697,6 +631,7 @@ export function roomCommand(input: unknown, now = Date.now()) {
       id,
       name: request.name,
       shape: request.shape,
+      expression: request.expression,
       colour: request.colour,
       ready: false,
       points: 0,

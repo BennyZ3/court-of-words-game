@@ -363,8 +363,12 @@
   align-items: center;
   gap: 7px;
 }
-.monarch-label svg {
+.monarch-label > svg {
   color: var(--court-gold);
+}
+.monarch-label .face {
+  width: 22px;
+  height: 22px;
 }
 .clock {
   justify-self: end;
@@ -578,35 +582,32 @@
   border-radius: 7px;
   box-shadow: 0 2px 0 #07120e44;
 }
+.face svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.face[data-mood="asleep"] {
+  filter: saturate(0.45) brightness(0.8);
+}
+.face[data-mood="delighted"] svg {
+  animation: face-hop 0.5s ease-out;
+}
+@keyframes face-hop {
+  40% {
+    transform: translateY(-18%);
+  }
+}
+.look-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .face-circle {
   border-radius: 50%;
 }
 .face-arch {
   border-radius: 45% 45% 8px 8px;
-}
-.face i {
-  position: absolute;
-  width: 3px;
-  height: 5px;
-  top: 9px;
-  background: currentColor;
-  border-radius: 3px;
-  left: 8px;
-}
-.face i + i {
-  left: auto;
-  right: 8px;
-}
-.face b {
-  position: absolute;
-  width: 12px;
-  height: 8px;
-  border-bottom: 2px solid;
-  border-left: 2px solid;
-  border-right: 2px solid;
-  left: 9px;
-  top: 14px;
-  border-radius: 0 0 10px 10px;
 }
 .face-coral {
   background: var(--court-coral);
@@ -629,23 +630,6 @@
 .face-large {
   width: 50px;
   height: 50px;
-}
-.face-large i {
-  width: 4px;
-  height: 7px;
-  left: 14px;
-  top: 15px;
-}
-.face-large i + i {
-  left: auto;
-  right: 14px;
-}
-.face-large b {
-  width: 19px;
-  height: 11px;
-  left: 15px;
-  top: 24px;
-  border-width: 3px;
 }
 .feed-panel {
   display: flex;
@@ -1042,23 +1026,6 @@
   width: 35px;
   height: 35px;
 }
-.intro-faces .face i {
-  top: 10px;
-  left: 9px;
-  width: 3px;
-  height: 5px;
-}
-.intro-faces .face i + i {
-  left: auto;
-  right: 9px;
-}
-.intro-faces .face b {
-  left: 10px;
-  top: 17px;
-  width: 14px;
-  height: 8px;
-  border-width: 2px;
-}
 .intro-faces > span:last-child {
   margin-left: 9px;
   font-size: 10px;
@@ -1123,8 +1090,9 @@
 }
 .shape-picker {
   display: flex;
-  gap: 10px;
-  margin: 18px 0 23px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
 }
 .shape-picker button {
   padding: 5px;
@@ -1905,7 +1873,7 @@
   .monarch-label {
     gap: 4px;
   }
-  .monarch-label svg {
+  .monarch-label > svg {
     width: 12px;
   }
   .clock {
@@ -2053,35 +2021,9 @@
     width: 27px;
     height: 27px;
   }
-  .face i {
-    top: 8px;
-    left: 7px;
-  }
-  .face i + i {
-    left: auto;
-    right: 7px;
-  }
-  .face b {
-    left: 8px;
-    top: 13px;
-    width: 11px;
-  }
   .face-large {
     width: 50px;
     height: 50px;
-  }
-  .face-large i {
-    left: 14px;
-    top: 15px;
-  }
-  .face-large i + i {
-    right: 14px;
-    left: auto;
-  }
-  .face-large b {
-    left: 15px;
-    top: 24px;
-    width: 19px;
   }
   .app-footer {
     font-size: 8px;

@@ -26,12 +26,16 @@ import {
   type Card,
   type Settings,
 } from "@/lib/court/engine";
+import { honours, record, type Tally } from "@/lib/court/honours";
 import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
-import { Avatar, Btn, Tiles } from "./CourtPreview";
+import { Avatar, type Mood } from "./Avatar";
+import { Btn, Tiles } from "./CourtPreview";
 import { DecreeGuide, DecreeHand } from "./Decrees";
+import { Honours } from "./Honours";
 import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { SolvedBanner } from "./SolvedBanner";
+import { useReactions } from "./useReactions";
 import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
@@ -380,6 +384,15 @@ function Board({
   const order = groups[0]!.members;
   const position = order.findIndex((player) => player.id === "you");
   const messages = round.feed.filter((entry) => entry.side !== 1);
+  const reaction = useReactions(round.feed.map((entry, key) => ({ ...entry, key })));
+  const seat = (id: string) => round.roster.find((player) => player.id === id);
+  const king = seat(round.monarch);
+  /** Uses only what the whole court may know: a later solve, or who won for a house, is private. */
+  function mood(id: string): Mood | undefined {
+    if ((id === round.first && !round.teams) || (id === "you" && solved)) return "delighted";
+    if (round.first && id !== round.monarch) return "focused";
+    return reaction(id);
+  }
   const feed = useNewest(messages.length);
   const active = round.active;
   useEffect(() => {
@@ -425,8 +438,8 @@ function Board({
             Round {number}/{limit}
           </span>
           <span className="monarch-label">
-            <Crown size={16} />
-            {nameOf(round, round.monarch)}
+            {king ? <Avatar player={king} mood={mood(king.id)} crowned /> : <Crown size={16} />}
+            <span>{nameOf(round, round.monarch)}</span>
           </span>
           <DiscoverySound
             visible={
@@ -458,6 +471,7 @@ function Board({
                 ? `House ${side(round, round.first) ? rival(settings.house) : settings.house}`
                 : nameOf(round, round.first)
             }
+            face={solved ? seat("you") : round.teams ? undefined : seat(round.first)}
             solved={solved}
             guessing={!chatOnly}
           />
@@ -561,9 +575,12 @@ function Board({
                     key={player.id}
                   >
                     {!group.hidden && <span>{index + 1}</span>}
-                    <Avatar player={player} />
+                    <Avatar
+                      player={player}
+                      mood={group.hidden ? undefined : mood(player.id)}
+                      crowned={round.monarch === player.id}
+                    />
                     <strong>{player.name}</strong>
-                    {round.monarch === player.id && <Crown size={14} />}
                     {!group.hidden && <b>{player.points}</b>}
                   </div>
                 ))}
@@ -598,7 +615,11 @@ function Board({
                 match++;
               return (
                 <div key={index} className="feed-row">
-                  <Avatar player={player} />
+                  <Avatar
+                    player={player}
+                    mood={mood(player.id)}
+                    crowned={round.monarch === player.id}
+                  />
                   <strong className="feed-name">{player.name}</strong>
                   {entry.kind === "chat" ? (
                     <span className="chat-text">{entry.text}</span>
@@ -698,11 +719,8 @@ function Results({
 }) {
   const last = rounds.at(-1)!;
   const order = standings(last);
-  const discoveries = order.map((player) => ({
-    name: player.name,
-    count: rounds.reduce((sum, item) => sum + item.awards[player.id]!.discovered, 0),
-  }));
-  const most = Math.max(...discoveries.map((item) => item.count));
+  const tally: Tally = { stats: {}, twins: {} };
+  if (!reveal) for (const item of rounds) record(tally, item);
   const mine = rounds.map((item) => item.awards["you"]!);
   const groups = scoreGroups(last, house);
   const scores = groups.map((group) => group.points);
@@ -714,6 +732,13 @@ function Results({
         .filter((player) => player.points === order[0]!.points)
         .map((player) => player.name)
         .join(" & ");
+  // The crown passes from the round's Monarch to the winner, or the winning house, at the end.
+  const crowned = (player: Player) => {
+    if (reveal) return player.id === last.monarch;
+    if (!last.teams) return player.points === order[0]!.points;
+    const house = side(last, player.id);
+    return scores[house]! > scores[1 - house]!;
+  };
   const shared = (reveal ? [last] : rounds).flatMap((item) =>
     item.feed
       .filter(
@@ -760,7 +785,19 @@ function Results({
               const award = last.awards[player.id]!;
               return (
                 <div className="rank-row" key={player.id}>
-                  <Avatar player={player} />
+                  <Avatar
+                    player={player}
+                    crowned={crowned(player)}
+                    mood={
+                      reveal
+                        ? award.solvedAt !== null
+                          ? "delighted"
+                          : undefined
+                        : crowned(player)
+                          ? "delighted"
+                          : undefined
+                    }
+                  />
                   <strong>{player.name}</strong>
                   <small>
                     {reveal
@@ -775,16 +812,12 @@ function Results({
             })}
           </section>
         ))}
-        {!reveal && most > 0 && (
-          <p>
-            Royal Honours · Trailblazer:{" "}
-            {discoveries
-              .filter((item) => item.count === most)
-              .map((item) => item.name)
-              .join(" & ")}{" "}
-            ({letters(most)})
-          </p>
-        )}
+        <Honours
+          honours={honours(tally)}
+          players={order}
+          name={(id) => nameOf(last, id)}
+          me="you"
+        />
         {!reveal && (
           <p>
             Your court record · {mine.reduce((sum, item) => sum + item.guesses, 0)} guesses ·{" "}

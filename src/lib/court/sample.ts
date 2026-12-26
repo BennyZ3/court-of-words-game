@@ -29,14 +29,23 @@ export const viewNames: Record<PreviewView, string> = {
   disconnected: "Disconnected",
   expired: "Room expired",
 };
-export type Player = { id: string; name: string; colour: string; shape: string; points: number };
+export const colours = ["gold", "lilac", "coral", "mint", "blue", "pink"] as const;
+export const shapes = ["arch", "circle", "square"] as const;
+export const expressions = ["smile", "wink", "smirk", "surprised", "sleepy", "cheeky"] as const;
+export type Expression = (typeof expressions)[number];
+export type Look = { colour: string; shape: string; expression: string };
+export function randomLook(): Look {
+  const pick = (list: readonly string[]) => list[Math.floor(Math.random() * list.length)]!;
+  return { colour: pick(colours), shape: pick(shapes), expression: pick(expressions) };
+}
+export type Player = Look & { id: string; name: string; points: number };
 export const players: Player[] = [
-  { id: "leo", name: "Leo", colour: "coral", shape: "circle", points: 245 },
-  { id: "ava", name: "Ava", colour: "lilac", shape: "square", points: 210 },
-  { id: "you", name: "You", colour: "gold", shape: "arch", points: 205 },
-  { id: "mia", name: "Mia", colour: "mint", shape: "circle", points: 198 },
-  { id: "jay", name: "Jay", colour: "blue", shape: "square", points: 160 },
-  { id: "nina", name: "Nina", colour: "pink", shape: "arch", points: 140 },
+  { id: "leo", name: "Leo", colour: "coral", shape: "circle", expression: "smirk", points: 245 },
+  { id: "ava", name: "Ava", colour: "lilac", shape: "square", expression: "wink", points: 210 },
+  { id: "you", name: "You", colour: "gold", shape: "arch", expression: "smile", points: 205 },
+  { id: "mia", name: "Mia", colour: "mint", shape: "circle", expression: "smile", points: 198 },
+  { id: "jay", name: "Jay", colour: "blue", shape: "square", expression: "surprised", points: 160 },
+  { id: "nina", name: "Nina", colour: "pink", shape: "arch", expression: "cheeky", points: 140 },
 ];
 export type FeedEntry = {
   id: number;

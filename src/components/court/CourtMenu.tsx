@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { Users } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
-import { Avatar, Btn } from "./CourtPreview";
+import { Avatar } from "./Avatar";
+import { Btn } from "./CourtPreview";
 
 export type Send = (action: string, data?: object) => Promise<boolean>;
 
@@ -42,7 +43,11 @@ export function CourtMenu({
         </p>
         {view.members.map((member) => (
           <section key={member.id}>
-            <Avatar player={member} />
+            <Avatar
+              player={member}
+              mood={member.connected ? undefined : "asleep"}
+              crowned={member.id === view.game?.monarch}
+            />
             <div>
               <strong>
                 {member.name}

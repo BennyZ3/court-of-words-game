@@ -5,7 +5,8 @@ import type { RoomView } from "@/lib/court/rooms.server";
 import type { Player } from "@/lib/court/sample";
 import { houses, modes } from "@/lib/court/engine";
 import { levels } from "@/lib/court/word-list";
-import { Avatar, Btn } from "./CourtPreview";
+import { Avatar } from "./Avatar";
+import { Btn } from "./CourtPreview";
 import { HowToPlay } from "./HowToPlay";
 import { CourtMenu } from "./CourtMenu";
 import { SharedRound } from "./SharedRound";
@@ -105,6 +106,7 @@ export default function SharedCourt({
         name: profile.name,
         colour: profile.colour,
         shape: profile.shape,
+        expression: profile.expression,
         code,
         action: code ? "join" : "create",
       });
@@ -132,7 +134,7 @@ export default function SharedCourt({
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
     };
-  }, [code, profile.name, profile.colour, profile.shape]);
+  }, [code, profile.name, profile.colour, profile.shape, profile.expression]);
   async function send(action: string, data: object = {}) {
     if (busy) return false;
     setBusy(true);
@@ -198,7 +200,7 @@ export default function SharedCourt({
                     key={member.id}
                     className={`lobby-player ${member.id === view.me ? "is-you" : ""}`}
                   >
-                    <Avatar player={member} large />
+                    <Avatar player={member} large mood={member.connected ? undefined : "asleep"} />
                     <div>
                       <strong>
                         {member.name}

@@ -6,7 +6,7 @@
 - [x] Shared courts for 4-10 guests in all four modes, timed and scored by the server.
 - [x] Leaving, removal, late joining, absent Monarchs, host transfer and seat recovery.
 - [x] Draft credit, spoiler blocking, mute, report, Royal Honours and shared guesses.
-- [x] 200 secret words in five levels, with original definitions and categories.
+- [x] 500 secret words, 100 in each of five levels, with original definitions and categories.
 - [x] Courts survive a restart. Standalone server: `npm run build:host`.
 - [x] Cloudflare version with saved courts, visitor limits and a language filter for names and chat.
 

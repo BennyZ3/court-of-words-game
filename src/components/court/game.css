@@ -630,14 +630,164 @@
     bold 24px Georgia,
     serif;
 }
-.shared-honours {
-  margin: 14px 0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--court-deep);
+.royal-honours {
+  margin: 22px 0;
 }
-.shared-honours h3 {
-  font-weight: 700;
+.royal-honours h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: var(--court-ink);
+  font:
+    italic bold 22px Georgia,
+    serif;
+}
+.royal-honours h3::before,
+.royal-honours h3::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--court-line);
+}
+.royal-honours ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.royal-honours li {
+  --honour: var(--court-gold);
+  isolation: isolate;
+  display: flex;
+  gap: 16px;
+  padding: 16px 14px;
+  border: 2px solid var(--court-line);
+  border-radius: 12px;
+  background: var(--court-deep);
+  box-shadow: 0 4px 0 var(--court-shadow);
+  animation: honour-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation-delay: calc(var(--turn) * 140ms + 200ms);
+}
+.royal-honours li[data-honour="Trailblazer"] {
+  --honour: #83edc7;
+}
+.royal-honours li[data-honour="Wordsmith"] {
+  --honour: #baa0ff;
+}
+.royal-honours li[data-honour="Lightning Reflexes"] {
+  --honour: #ff987b;
+}
+.royal-honours li[data-honour="Mind Twins"] {
+  --honour: #8dd2fb;
+}
+.royal-honours li[data-honour="Royal Riddler"] {
+  --honour: #ffa6cd;
+}
+.royal-honours li[data-honour="True Prophet"] {
+  --honour: #d99bf5;
+}
+.royal-honours li[data-honour="Power Behind the Throne"] {
+  --honour: #ffb866;
+}
+.royal-honours li[data-honour="Hot on Their Heels"] {
+  --honour: #ff8f9f;
+}
+.royal-honours li[data-honour="Sesquipedalian"] {
+  --honour: #66d9d9;
+}
+.royal-honours li[data-honour="Court Jester"] {
+  --honour: #c3e86b;
+}
+.royal-honours li[data-mine] {
+  border-color: var(--honour);
+}
+.royal-honours li > div {
+  flex: 1;
+  min-width: 0;
+}
+/* A round medal with two ribbon tails behind it. */
+.medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border: 3px solid #0b1412;
+  border-radius: 50%;
+  background: var(--honour);
+  box-shadow: inset 0 0 0 3px #ffffff80;
+  color: #15251d;
+}
+.medal::before,
+.medal::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 38px;
+  left: 6px;
+  width: 15px;
+  height: 27px;
+  background: var(--honour);
+  filter: brightness(0.72);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  transform: rotate(14deg);
+}
+.medal::after {
+  left: auto;
+  right: 6px;
+  transform: rotate(-14deg);
+}
+.royal-honours h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font:
+    bold 18px Georgia,
+    serif;
+}
+.royal-honours h4 em {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--honour);
+  color: #15251d;
+  font:
+    bold 11px Arial,
+    sans-serif;
+}
+.court-app .royal-honours p {
+  margin: 3px 0 10px;
+  color: var(--court-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.honour-winners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 14px;
+}
+.honour-winners strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.honour-winners > span:not(.face) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--court-soft);
+  font-size: 13px;
+}
+@keyframes honour-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
 }
 @media (max-width: 480px) {
   .court-app .local-results .rank-row {
@@ -709,6 +859,19 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
   animation: solved-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+/* Room for the crown, which stands taller than the name beside it. */
+.court-app .monarch-label {
+  padding-top: 7px;
+  margin-top: -7px;
+}
+.page-heading > .face {
+  display: flex;
+  margin: 18px auto 2px;
+}
+.solved-banner .face {
+  width: 24px;
+  height: 24px;
 }
 .solved-banner strong {
   font-size: 17px;

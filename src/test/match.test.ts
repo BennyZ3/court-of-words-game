@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { exportRooms, importRooms, roomCommand } from "../lib/court/rooms.server";
-import { createRound, guess, houseEarnings } from "../lib/court/engine";
+import { createRound, guess, houseEarnings, tick, type Round } from "../lib/court/engine";
+import { earned, honourHelp, honours, record, type Tally } from "../lib/court/honours";
+import { related } from "../lib/court/lookup";
 import { collections } from "../lib/court/word-list";
 import { definitions, draw, spoils } from "../lib/court/words";
 import { players } from "../lib/court/sample";
@@ -299,12 +301,14 @@ describe("Words and saving", () => {
     }
     throw Error("Take a Chance was never dealt.");
   });
-  it("offers 200 distinct words whose clues never contain them", () => {
+  it("offers 100 distinct words a level, whose clues never contain them or a close relative", () => {
     const all = collections.flat();
-    expect(new Set(all.map(({ word }) => word)).size).toBe(200);
+    expect(collections.map((level) => level.length)).toEqual([100, 100, 100, 100, 100]);
+    expect(new Set(all.map(({ word }) => word)).size).toBe(500);
     for (const { word, category, definition } of all) {
       expect(word).toMatch(/^[A-Z]{4,}$/);
       expect(`${category} ${definition}`.toUpperCase()).not.toContain(word);
+      expect(related(`${category} ${definition}`, word), word).toBe(false);
     }
   });
   it("still deals three words once every one has been played", () => {
@@ -324,5 +328,76 @@ describe("Words and saving", () => {
     const token = seats[1]!.token;
     const view = roomCommand({ action: "sync", code: "ABCDEF", token }, now).view;
     expect(active(view)).toMatchObject({ prefix: "CA", seconds: before });
+  });
+});
+
+describe("Royal Honours", () => {
+  const roster = players.slice(0, 5).map((player) => ({ ...player, points: 0 }));
+  const [monarch, ava, leo, mia, jay] = roster.map((player) => player.id) as string[];
+  const valid = () => true;
+  const chat = (round: Round, id: string) =>
+    round.feed.push({ id, text: "Ha!", kind: "chat", points: 0, side: 0 });
+  /** One round in which everyone does something worth a mention. */
+  function lively() {
+    const round = createRound("CANDLE", monarch!, roster, false, leo!);
+    guess(round, ava!, "CANDY", valid);
+    guess(round, leo!, "CANDY", valid);
+    guess(round, mia!, "CANDIDATES", valid);
+    for (let index = 0; index < 3; index++) chat(round, jay!);
+    tick(round, 8);
+    guess(round, leo!, "CANDLE", valid);
+    tick(round, 10);
+    guess(round, mia!, "CANDLE", valid);
+    tick(round, 20);
+    const tally: Tally = { stats: {}, twins: {} };
+    record(tally, round);
+    return tally;
+  }
+  it("finds and describes all eleven", () => {
+    const all = earned(lively());
+    expect(all.map(({ title, players, detail }) => [title, players, detail])).toEqual([
+      ["Trailblazer", [ava], "3 letters"],
+      ["Wordsmith", [leo, mia], "1 solve"],
+      ["Lightning Reflexes", [leo], "8 seconds"],
+      ["Crown Keeper", [monarch], "23 crown points"],
+      ["Royal Riddler", [monarch], "CANDLE, 8 seconds"],
+      ["True Prophet", [monarch], "1 prophecy"],
+      ["Power Behind the Throne", [ava], "3 letters"],
+      ["Hot on Their Heels", [mia], "1 close chase"],
+      ["Mind Twins", expect.arrayContaining([ava, leo]), "1 shared guess"],
+      ["Sesquipedalian", [mia], "CANDIDATES"],
+      ["Court Jester", [jay], "3 messages"],
+    ]);
+    expect(all.map(({ title }) => title)).toEqual(Object.keys(honourHelp));
+  });
+  it("shows six, always the main three, and spreads the rest around", () => {
+    const tally = lively();
+    for (let extra = 0; extra < 12; extra++) {
+      tally.stats[ava!]!.guesses++;
+      const shown = honours(tally);
+      expect(shown).toEqual(honours(tally));
+      expect(shown).toHaveLength(6);
+      expect(shown.slice(0, 3).map(({ title }) => title)).toEqual([
+        "Trailblazer",
+        "Wordsmith",
+        "Lightning Reflexes",
+      ]);
+      const winners = shown.flatMap(({ players }) => players);
+      for (const { id } of roster) expect(winners).toContain(id);
+    }
+  });
+  it("credits an unsolved word, and carries on matches saved before these existed", () => {
+    const round = createRound("CANDLE", monarch!, roster);
+    tick(round, 120);
+    const old = { guesses: 1, discovered: 2, solves: 0, crown: 5, fastest: 0 };
+    const tally = { stats: { [monarch!]: old }, twins: {} } as unknown as Tally;
+    expect(honours(tally).map(({ title }) => title)).toContain("Crown Keeper");
+    record(tally, round);
+    expect(earned(tally)).toContainEqual({
+      title: "Royal Riddler",
+      players: [monarch],
+      detail: "CANDLE, never solved",
+    });
+    expect(tally.stats[monarch!]).toMatchObject({ discovered: 2, chats: 0 });
   });
 });

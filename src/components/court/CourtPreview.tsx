@@ -24,6 +24,7 @@ import {
   Shuffle,
 } from "lucide-react";
 import "./game.css";
+import { Avatar } from "./Avatar";
 import { lazy, Suspense } from "react";
 import {
   defaultRounds,
@@ -49,8 +50,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  colours,
+  expressions,
   players,
+  randomLook,
   sampleFeed,
+  shapes,
   submitSample,
   views,
   viewNames,
@@ -67,18 +72,6 @@ const initialRound: SampleRound = {
   lengthKnown: false,
   pendingPoints: 0,
 };
-export function Avatar({ player, large = false }: { player: Player; large?: boolean }) {
-  return (
-    <span
-      className={`face face-${player.colour} face-${player.shape} ${large ? "face-large" : ""}`}
-      aria-label={`${player.name}'s avatar`}
-    >
-      <i />
-      <i />
-      <b />
-    </span>
-  );
-}
 export function Btn({
   children,
   onClick,
@@ -219,8 +212,7 @@ export function CourtPreview({
   const [light, setLight] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [name, setName] = useState("");
-  const [colour, setColour] = useState("gold");
-  const [shape, setShape] = useState("arch");
+  const [look, setLook] = useState({ colour: "gold", shape: "arch", expression: "smile" });
   const [notice, setNotice] = useState("");
   const [navOpen, setNavOpen] = useState(false);
   const [match, setMatch] = useState<Settings | null>(null);
@@ -274,6 +266,8 @@ export function CourtPreview({
     } catch {
       /* Device preferences are optional. */
     }
+    // Everyone arrives with a random look. Not sooner: the server could not draw the same one.
+    setLook(randomLook());
     setHydrated(true);
   }, []);
   const toggleTheme = () => {
@@ -284,7 +278,7 @@ export function CourtPreview({
       /* Device preferences are optional. */
     }
   };
-  const you: Player = { id: "you", name: name.trim() || "You", colour, shape, points: 205 };
+  const you: Player = { id: "you", name: name.trim() || "You", ...look, points: 205 };
   const go = (v: PreviewView) => {
     setMatch(null);
     setNotice("");
@@ -389,28 +383,52 @@ export function CourtPreview({
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your courtly name"
                 />
-                <span className="field-label">Choose your colours</span>
+                <div className="look-heading">
+                  <span className="field-label">Choose your look</span>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => setLook(randomLook())}
+                  >
+                    <Shuffle size={14} /> Surprise me
+                  </button>
+                </div>
                 <div className="colour-picker">
-                  {["gold", "lilac", "coral", "mint", "blue", "pink"].map((c) => (
+                  {colours.map((c) => (
                     <button
-                      className={`colour-choice face-${c} ${colour === c ? "selected" : ""}`}
+                      className={`colour-choice face-${c} ${look.colour === c ? "selected" : ""}`}
                       key={c}
                       aria-label={`${c} avatar`}
-                      onClick={() => setColour(c)}
+                      aria-pressed={look.colour === c}
+                      onClick={() => setLook({ ...look, colour: c })}
                     >
-                      {colour === c ? <Check size={18} /> : null}
+                      {look.colour === c ? <Check size={18} /> : null}
                     </button>
                   ))}
                 </div>
                 <div className="shape-picker">
-                  {["arch", "circle", "square"].map((s) => (
+                  {shapes.map((s) => (
                     <button
                       key={s}
-                      className={shape === s ? "selected" : ""}
-                      onClick={() => setShape(s)}
+                      className={look.shape === s ? "selected" : ""}
+                      aria-pressed={look.shape === s}
+                      onClick={() => setLook({ ...look, shape: s })}
                       aria-label={`${s} avatar shape`}
                     >
                       <Avatar player={{ ...you, shape: s }} />
+                    </button>
+                  ))}
+                </div>
+                <div className="shape-picker">
+                  {expressions.map((expression) => (
+                    <button
+                      key={expression}
+                      className={look.expression === expression ? "selected" : ""}
+                      aria-pressed={look.expression === expression}
+                      onClick={() => setLook({ ...look, expression })}
+                      aria-label={`${expression} expression`}
+                    >
+                      <Avatar player={{ ...you, expression }} />
                     </button>
                   ))}
                 </div>

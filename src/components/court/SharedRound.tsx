@@ -4,13 +4,16 @@ import type { RoomView } from "@/lib/court/rooms.server";
 import { decrees, total } from "@/lib/court/engine";
 import { deal, definitions } from "@/lib/court/words";
 import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
-import { Avatar, Btn, Tiles } from "./CourtPreview";
+import { Avatar, type Mood } from "./Avatar";
+import { Btn, Tiles } from "./CourtPreview";
 import { CourtMenu, type Send as SendAction } from "./CourtMenu";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { DiscoverySound } from "./DiscoverySound";
+import { Honours } from "./Honours";
 import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { SolvedBanner } from "./SolvedBanner";
+import { useReactions } from "./useReactions";
 import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
 
@@ -49,6 +52,7 @@ function Selection({
   const [text, setText] = useState("");
   const [prediction, setPrediction] = useState("");
   const mine = game.monarch === view.me;
+  const king = view.members.find((member) => member.id === game.monarch);
   const word = text.trim().toUpperCase();
   const custom = /^[A-Z]{2,30}$/.test(word) && !Object.hasOwn(definitions, word);
   const found = Object.hasOwn(game.lookups, word) ? game.lookups[word] : undefined;
@@ -72,6 +76,7 @@ function Selection({
         <span className="eyebrow">
           Round {game.turn}/{game.limit} · {game.seconds}s
         </span>
+        {king && <Avatar player={king} large crowned />}
         <h1>{mine ? "Choose your word" : `${name(game.monarch)} is choosing`}</h1>
         <CourtMenu view={view} send={send} busy={busy} {...menu} />
       </div>
@@ -166,6 +171,9 @@ function Reveal({
   ...menu
 }: Common & Named & { game: Phase<"reveal"> }) {
   const here = new Set(view.members.map((member) => member.id));
+  const awake = new Set(
+    view.members.filter((member) => member.connected).map((member) => member.id),
+  );
   const best = Math.max(
     ...game.results.filter((player) => here.has(player.id)).map((player) => player.points),
   );
@@ -179,6 +187,13 @@ function Reveal({
       ? "Tied houses"
       : `House ${view.houses[houses[0]! > houses[1]! ? 0 : 1]}`
     : winners;
+  // The crown passes from the round's Monarch to the winner, or the winning house, at the end.
+  const crowned = (player: (typeof game.results)[number]) =>
+    !game.final
+      ? player.id === game.monarch
+      : houses
+        ? houses[player.house]! > houses[1 - player.house]!
+        : here.has(player.id) && player.points === best;
   const groups = houses
     ? [0, 1].map((house) => ({
         title: `House ${view.houses[house]}`,
@@ -220,7 +235,17 @@ function Reveal({
               const award = game.awards[player.id]!;
               return (
                 <div className="rank-row" key={player.id}>
-                  <Avatar player={player} />
+                  <Avatar
+                    player={player}
+                    crowned={crowned(player)}
+                    mood={
+                      !awake.has(player.id)
+                        ? "asleep"
+                        : award.solvedAt !== null || (game.final && crowned(player))
+                          ? "delighted"
+                          : undefined
+                    }
+                  />
                   <strong>
                     {player.name}
                     {!here.has(player.id) && " (left)"}
@@ -242,17 +267,7 @@ function Reveal({
             {players.map(name).join(" & ")} shared the guess <strong>{text}</strong>.
           </p>
         ))}
-        {game.honours.length > 0 && (
-          <div className="shared-honours">
-            <h3>Royal Honours</h3>
-            {game.honours.map((honour) => (
-              <p key={honour.title}>
-                <strong>{honour.title}</strong> · {honour.players.map(name).join(" & ")} (
-                {honour.detail})
-              </p>
-            ))}
-          </div>
-        )}
+        <Honours honours={game.honours} players={game.results} name={name} me={view.me} />
         {game.stats && (
           <p>
             Your court record · {game.stats.guesses}{" "}
@@ -296,6 +311,7 @@ function Play({
   const [sent, setSent] = useState("");
   const messages = game.feed.filter((entry) => entry.kind !== "chat" || !muted.includes(entry.id));
   const feed = useNewest(messages.at(-1)?.key);
+  const reaction = useReactions(game.feed);
   const mine = game.monarch === view.me;
   const chatOnly = mine || game.solved || game.watching;
   const chatting = writing || chatOnly;
@@ -305,6 +321,15 @@ function Play({
   const house = view.members.find((member) => member.id === view.me)?.house ?? 0;
   const position = game.scores.findIndex((player) => player.id === view.me);
   const leader = game.scores[0];
+  const seat = (id: string) => view.members.find((member) => member.id === id);
+  /** Uses only what the whole court may know: a later solve, or who won for a house, is private. */
+  function mood(id: string): Mood | undefined {
+    if (seat(id)?.connected === false) return "asleep";
+    if (id === game.first || (id === view.me && game.solved)) return "delighted";
+    if (game.first && id !== game.monarch) return "focused";
+    return reaction(id);
+  }
+  const king = seat(game.monarch);
   // Only a guess counts as typing evidence, never a chat message.
   useEffect(() => {
     onDraft(chatOnly ? "" : text);
@@ -354,8 +379,8 @@ function Play({
             Round {game.turn}/{game.limit}
           </span>
           <span className="monarch-label">
-            <Crown size={16} />
-            {name(game.monarch)}
+            {king ? <Avatar player={king} mood={mood(king.id)} crowned /> : <Crown size={16} />}
+            <span>{name(game.monarch)}</span>
           </span>
           <DiscoverySound
             visible={game.tiles.replaceAll("_", "").length}
@@ -376,7 +401,12 @@ function Play({
           />
         </div>
         {game.first && (
-          <SolvedBanner winner={game.winner} solved={game.solved} guessing={!chatOnly} />
+          <SolvedBanner
+            winner={game.winner}
+            face={seat(game.solved ? view.me : game.first)}
+            solved={game.solved}
+            guessing={!chatOnly}
+          />
         )}
         <div className="clue-bar">
           <span>
@@ -450,9 +480,12 @@ function Play({
             )}
             {game.scores.map((player) => (
               <div className={`rank-row ${player.id === view.me ? "is-you" : ""}`} key={player.id}>
-                <Avatar player={player} />
+                <Avatar
+                  player={player}
+                  mood={mood(player.id)}
+                  crowned={player.id === game.monarch}
+                />
                 <strong>{player.name}</strong>
-                {player.id === game.monarch && <Crown size={14} aria-label="Monarch" />}
                 <b>{player.points}</b>
               </div>
             ))}
@@ -470,11 +503,19 @@ function Play({
               </div>
             )}
             {messages.map((entry) => {
+              const author = seat(entry.id);
               let match = 0;
               while (match < game.prefix.length && entry.text[match] === game.prefix[match])
                 match++;
               return (
                 <div className={entry.id ? "feed-row" : "system-message"} key={entry.key}>
+                  {author && (
+                    <Avatar
+                      player={author}
+                      mood={mood(author.id)}
+                      crowned={author.id === game.monarch}
+                    />
+                  )}
                   {entry.id && <strong className="feed-name">{name(entry.id)}</strong>}
                   {entry.kind === "guess" ? (
                     <span className="guess-word">
