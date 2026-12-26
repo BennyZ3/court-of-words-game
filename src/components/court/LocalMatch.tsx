@@ -75,7 +75,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
   const rotation = settings.mode === "Royal Rotation",
     seize = settings.mode === "Seize the Crown",
     teams = settings.mode === "Rival Houses";
-  const limit = settings.rotations * (rotation ? players.length : 2);
+  const limit = settings.rounds * (rotation ? players.length : 1);
   const roster = players.map((player) => ({ ...(player.id === "you" ? you : player), points: 0 }));
   const [history, setHistory] = useState<Round[]>([]);
   const [round, setRound] = useState<Round | null>(null);

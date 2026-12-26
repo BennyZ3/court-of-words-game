@@ -20,6 +20,21 @@ it("keeps choices private and settles a human multiplayer solve", () => {
   expect(run(0, "next", "", 10000).game).toMatchObject({ turn: 2, monarch: seats[2]!.view.me });
 });
 
+it("allows any dictionary word as the secret or a guess, and still filters names and chat", () => {
+  const host = roomCommand({ action: "create" });
+  const code = host.view.code;
+  const seats = [host, ...Array.from({ length: 3 }, () => roomCommand({ action: "join", code }))];
+  for (const seat of seats) roomCommand({ action: "ready", code, token: seat.token, ready: true });
+  const run = (index: number, action: string, text = "") =>
+    roomCommand({ action, code, turn: 1, token: seats[index]!.token, text }).view;
+  run(0, "start");
+  expect(run(0, "lock", "BITCH").game).toMatchObject({ phase: "active", secret: "BITCH" });
+  expect(run(1, "guess", "BASTARD").game).toMatchObject({ prefix: "B" });
+  expect(() => run(2, "chat", "what the fuck")).toThrow("friendly");
+  expect(() => roomCommand({ action: "join", code, name: "Sh1thead" })).toThrow("friendlier name");
+  expect(run(2, "guess", "BITCH").game).toMatchObject({ solved: true });
+});
+
 it("keeps seats across refresh, gates starts and transfers the host after 30 seconds", () => {
   const host = roomCommand({ action: "create" }, 0);
   const code = host.view.code;

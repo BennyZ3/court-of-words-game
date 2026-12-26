@@ -25,7 +25,13 @@ import {
 } from "lucide-react";
 import "./game.css";
 import { lazy, Suspense } from "react";
-import { houses, selectionSeconds, type Settings } from "@/lib/court/engine";
+import {
+  defaultRounds,
+  houses,
+  roundChoices,
+  selectionSeconds,
+  type Settings,
+} from "@/lib/court/engine";
 import { defaultLevel, levels, shuffle } from "@/lib/court/words";
 import { difficultyHelp, modeHelp, suggestionHelp, summary } from "@/lib/court/hints";
 import { readySound } from "@/lib/court/sound";
@@ -608,11 +614,11 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
   const [teammates, setTeammates] = useState(() =>
     opponents.slice(0, 2).map((player) => player.id),
   );
-  const [rotations, setRotations] = useState("1");
-  const [crownPairs, setCrownPairs] = useState("1");
-  const seize = mode === "Seize the Crown";
-  const crowned = seize || mode === "Royal Rotation";
-  const count = seize ? crownPairs : rotations;
+  const [rotations, setRotations] = useState(String(defaultRounds("Royal Rotation")));
+  const [rounds, setRounds] = useState(String(defaultRounds("")));
+  const rotation = mode === "Royal Rotation";
+  const crowned = mode === "Seize the Crown" || rotation;
+  const count = rotation ? rotations : rounds;
   const [house, setHouse] = useState("Jade");
   const [level, setLevel] = useState(String(defaultLevel));
   const [bypass, setBypass] = useState(false);
@@ -768,16 +774,14 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
             <label className="field-label">
               {mode === "Royal Rotation" ? "Rotations" : "Rounds"}
             </label>
-            <Select value={count} onValueChange={seize ? setCrownPairs : setRotations}>
+            <Select value={count} onValueChange={rotation ? setRotations : setRounds}>
               <SelectTrigger aria-label={mode === "Royal Rotation" ? "Rotations" : "Rounds"}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(seize ? ["1", "2", "3", "4", "5", "6"] : ["1", "2", "3"]).map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {mode === "Royal Rotation"
-                      ? `${r} rotation${r === "1" ? "" : "s"}`
-                      : `${Number(r) * 2} rounds`}
+                {roundChoices(mode).map((r) => (
+                  <SelectItem key={r} value={String(r)}>
+                    {`${r} ${rotation ? "rotation" : "round"}${r === 1 ? "" : "s"}`}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -795,7 +799,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
               onClick={() =>
                 onStart({
                   mode,
-                  rotations: Number(count),
+                  rounds: Number(count),
                   house,
                   teammates,
                   level: Number(level),

@@ -105,17 +105,13 @@ function tidy(raw: string) {
  * Picks a main meaning, blanking any relative of the secret, and the category it suggests. Later
  * meanings are ignored: they are often obscure enough to mislead.
  */
-export function choose(
-  secret: string,
-  definitions: string[],
-  refuse: (text: string) => boolean = () => false,
-): Found {
+export function choose(secret: string, definitions: string[]): Found {
   for (const line of definitions.slice(0, 3)) {
     const [part = "", raw = ""] = line.split("\t");
     const definition = tidy(raw.trim()).replace(/[A-Za-z]+/g, (word) =>
       related(word, secret) ? "___" : word,
     );
-    if (wordsIn(definition).length < 3 || refuse(definition)) continue;
+    if (wordsIn(definition).length < 3) continue;
     const found = wordsIn(definition).map((word) => word.toLowerCase());
     const category =
       part === "v"
@@ -130,7 +126,7 @@ export function choose(
  * Looks a word up in Datamuse, which is free and needs no key. Only the word itself is sent. Any
  * failure simply means no clues, so a round never waits on it.
  */
-export async function lookUp(secret: string, refuse?: (text: string) => boolean): Promise<Found> {
+export async function lookUp(secret: string): Promise<Found> {
   const spellings =
     secret.length > 3 && /[^S]S$/.test(secret) ? [secret, secret.slice(0, -1)] : [secret];
   try {
@@ -142,7 +138,7 @@ export async function lookUp(secret: string, refuse?: (text: string) => boolean)
       if (!response.ok) return {};
       const [entry] = (await response.json()) as { word: string; defs?: string[] }[];
       if (entry?.word.toUpperCase() !== spelling) continue;
-      const found = choose(secret, entry.defs ?? [], refuse);
+      const found = choose(secret, entry.defs ?? []);
       if (found.definition) return found;
     }
   } catch {

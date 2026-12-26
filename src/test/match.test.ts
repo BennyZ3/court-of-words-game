@@ -128,6 +128,19 @@ describe("Every mode, shared", () => {
     run(0, "pass");
     expect(run(1, "sync").game).toMatchObject({ monarch: id(1), limit: 3 });
   });
+  it("plays an odd number of rounds, starting from two by default", () => {
+    const { run, wait } = court(4, { mode: "The Royal Oracle" });
+    expect(run(0, "sync")).toMatchObject({ rounds: 2 });
+    expect(run(0, "sync").roundChoices).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    run(0, "settings", { rounds: 3 });
+    run(0, "start");
+    for (const last of [false, false, true]) {
+      wait(121);
+      expect(reveal(run(0, "sync"))).toMatchObject({ limit: 3, final: last });
+      run(0, "next");
+    }
+    expect(run(0, "sync").game).toBeNull();
+  });
   it("lets everyone guess against the Royal Oracle at the chosen level", () => {
     const { run, wait } = court(4, { mode: "The Royal Oracle", level: 4 });
     const game = active(run(0, "start"));

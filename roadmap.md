@@ -8,7 +8,7 @@
 - [x] Draft credit, spoiler blocking, mute, report, Royal Honours and shared guesses.
 - [x] 200 secret words in five levels, with original definitions and categories.
 - [x] Courts survive a restart. Standalone server: `npm run build:host`.
-- [x] Cloudflare version with saved courts, visitor limits and a language filter.
+- [x] Cloudflare version with saved courts, visitor limits and a language filter for names and chat.
 
 ## Next
 

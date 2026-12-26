@@ -24,6 +24,8 @@ import {
   houses,
   houseEarnings,
   modes,
+  roundChoices,
+  defaultRounds,
   playCard,
   canPlay,
   side,
@@ -141,7 +143,6 @@ const lifetime = 86400000;
 const maxRooms = 500;
 const away = 10000;
 
-const roundChoices = (mode: Mode) => (mode === "Royal Rotation" ? [1, 2, 3] : [2, 4, 6, 8, 10, 12]);
 const oracleOnly = (room: Room) => room.mode === "The Royal Oracle" || room.mode === "Rival Houses";
 const present = (seat: Seat | undefined, now: number) => !!seat && now - seat.seen < away;
 const seatOf = (room: Room, id: string) => [...room.seats.values()].find((seat) => seat.id === id);
@@ -236,9 +237,9 @@ function findClues(game: Game, word: string) {
   if (found[word] || busy.has(word) || busy.size >= 30) return;
   busy.add(word);
   // Only dictionary words leave the server, so names and inside jokes stay private.
-  if (!words().valid(word) || offensive(word)) found[word] = {};
+  if (!words().valid(word)) found[word] = {};
   else
-    void lookUp(word, offensive).then((result) => {
+    void lookUp(word).then((result) => {
       found[word] = result;
     });
 }
@@ -537,7 +538,7 @@ function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
   if (request.action === "settings") {
     if (request.mode && request.mode !== room.mode) {
       room.mode = request.mode;
-      room.rounds = roundChoices(room.mode)[0]!;
+      room.rounds = defaultRounds(room.mode);
     }
     if (request.rounds !== undefined) {
       if (!roundChoices(room.mode).includes(request.rounds)) throw Error("Choose a listed length.");
@@ -605,7 +606,6 @@ function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now:
     if (!mine) throw Error("Action unavailable.");
     if (action === "lock") {
       const word = text.toUpperCase();
-      if (offensive(word)) throw Error("Choose a friendlier word.");
       if (room.used.includes(word)) throw Error("Already played. Choose another word.");
       if (!words().valid(word) && !(room.bypass && /^[A-Z]{2,30}$/.test(word))) {
         const suggestion = /^[A-Z]+$/.test(word) ? words().suggest(word) : "";
@@ -635,9 +635,6 @@ function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now:
     return;
   }
   if (action === "guess") {
-    // The answer itself always counts, whatever the filter thinks of it.
-    if (text.toUpperCase() !== round.secret && offensive(text))
-      throw Error("Please keep it friendly.");
     const error = guess(round, seat.id, text, words().valid, drafts.get(seat.id));
     if (error) throw Error(error);
     drafts.delete(seat.id);

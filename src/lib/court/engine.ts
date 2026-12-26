@@ -6,6 +6,10 @@ export const modes = [
   "The Royal Oracle",
   "Rival Houses",
 ] as const;
+/** How long a match can be: turns each with the crown in Royal Rotation, otherwise rounds. */
+export const roundChoices = (mode: string) =>
+  Array.from({ length: mode === "Royal Rotation" ? 3 : 12 }, (_, index) => index + 1);
+export const defaultRounds = (mode: string) => (mode === "Royal Rotation" ? 1 : 2);
 export const houses = ["Jade", "Ruby", "Sapphire", "Amber", "Amethyst"];
 export const maxPointsPerSecond = 3;
 export const decrees = {
@@ -85,7 +89,8 @@ export const decrees = {
 export type Card = keyof typeof decrees;
 export type Settings = {
   mode: string;
-  rotations: number;
+  /** One of the round choices for the mode. */
+  rounds: number;
   bypass: boolean;
   house: string;
   teammates: string[];
