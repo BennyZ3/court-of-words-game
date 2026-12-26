@@ -53,6 +53,7 @@ import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { SolvedBanner } from "./SolvedBanner";
 import { useReactions } from "./useReactions";
+import { useGuessBox } from "./useGuessBox";
 import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
 import { DiscoverySound } from "./DiscoverySound";
@@ -362,7 +363,6 @@ function Board({
   update: (action?: (current: Round) => void) => void;
 }) {
   const [chat, setChat] = useState("");
-  const [draft, setDraft] = useState("");
   const [writing, setWriting] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [practised, setPractised] = useState(hasGuessed);
@@ -375,13 +375,12 @@ function Board({
   const input = useRef<HTMLInputElement>(null);
   const free = helps(round.assists, "anyWord");
   const opening = free ? "" : board.prefix;
-  const guessText = draft || opening;
-  const outdated = !guessText.startsWith(opening);
+  const box = useGuessBox(opening);
   const notes = letterNotes(round, 0);
   const category = openingCategory(round);
   const evidence = useRef({ text: "", time: 0 });
   function resetDraft() {
-    setDraft("");
+    box.reset();
     setFeedback("");
     evidence.current = { text: "", time: 0 };
     input.current?.focus();
@@ -391,12 +390,12 @@ function Board({
       setChat(text);
       return;
     }
-    const value = text.toUpperCase();
+    const value = box.type(text.toUpperCase());
+    setFeedback("");
     if (free ? !value : board.prefix.startsWith(value)) {
-      resetDraft();
+      evidence.current = { text: "", time: 0 };
       return;
     }
-    if (!outdated && !value.startsWith(opening)) return;
     if (!evidence.current.text.startsWith(board.prefix) || value.length <= board.prefix.length)
       evidence.current = { text: value, time: now() };
     else if (
@@ -409,8 +408,6 @@ function Board({
       )
     )
       evidence.current = { text: value, time: now() };
-    setDraft(value);
-    setFeedback("");
   }
   const hint =
     feedback ||
@@ -450,7 +447,7 @@ function Board({
       setFeedback("");
     } else
       update((current) => {
-        const error = guess(current, "you", guessText, words.valid, evidence.current);
+        const error = guess(current, "you", box.text, words.valid, evidence.current);
         setFeedback(
           error ||
             (current.awards["you"]!.solvedAt !== null
@@ -467,7 +464,7 @@ function Board({
         if (!error) {
           setPractised(true);
           rememberGuess();
-          setDraft("");
+          box.reset();
           evidence.current = { text: "", time: 0 };
         }
       });
@@ -709,7 +706,7 @@ function Board({
                 <MessageCircle />
               </button>
               <div className="composer-input">
-                {!chatting && outdated ? (
+                {!chatting && box.outdated ? (
                   <button
                     type="button"
                     className="reset-draft"
@@ -733,7 +730,7 @@ function Board({
                   autoCorrect={chatting ? "on" : "off"}
                   spellCheck={chatting}
                   enterKeyHint="send"
-                  value={chatting ? chat : guessText}
+                  value={chatting ? chat : box.text}
                   placeholder={chatting ? "Message the court" : opening || "Any word"}
                   onChange={(event) => edit(event.target.value)}
                 />

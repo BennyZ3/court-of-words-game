@@ -4,6 +4,12 @@ What changed for players, newest first. Links lead to the code behind each updat
 
 ## 26 December 2026
 
+### A guess box that waits for you
+
+- Solved letters no longer get in the way while you type. A letter solved just as you type it is
+  counted once, and an emptied box stays empty until you ask for the letters back.
+- In shared courts, you can start the next guess before the last one has been answered.
+
 ### More words, and a difficulty that follows you
 
 - 400 new words: Familiar and Challenging now have 200 each, and Curious has 300. That makes 900.

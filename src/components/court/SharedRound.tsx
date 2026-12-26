@@ -17,6 +17,7 @@ import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { SolvedBanner } from "./SolvedBanner";
 import { useReactions } from "./useReactions";
+import { useGuessBox } from "./useGuessBox";
 import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
 
@@ -309,7 +310,6 @@ function Play({
   onMute,
   onDraft,
 }: Common & Named & { game: Phase<"active">; notice: string; onDraft: (text: string) => void }) {
-  const [text, setText] = useState("");
   const [chat, setChat] = useState("");
   const [writing, setWriting] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -324,7 +324,8 @@ function Play({
   const chatting = writing || chatOnly;
   // Keep exactly what was typed: changing the case mid-word upsets some phone keyboards.
   const opening = game.anyWord ? "" : game.prefix;
-  const outdated = !!text && !text.toUpperCase().startsWith(opening);
+  const box = useGuessBox(opening);
+  const text = box.draft ?? "";
   const teams = game.rivalLetters !== null;
   const house = view.members.find((member) => member.id === view.me)?.house ?? 0;
   const position = game.scores.findIndex((player) => player.id === view.me);
@@ -349,14 +350,16 @@ function Play({
       void send("chat", { text: chat }).then((ok) => {
         if (ok) setChat((current) => (current === chat ? "" : current));
       });
-    } else
-      void send("guess", { text: text || opening, draft: text }).then((ok) => {
+    } else {
+      const answered = box.dispatch();
+      void send("guess", { text: box.text, draft: text }).then((ok) => {
+        answered(ok);
         if (!ok) return;
-        setText((current) => (current === text ? "" : current));
-        setSent((text || opening).trim().toUpperCase());
+        setSent(box.text.trim().toUpperCase());
         setPractised(true);
         rememberGuess();
       });
+    }
   }
   const result = sent
     ? messages
@@ -565,13 +568,13 @@ function Play({
                 <MessageCircle />
               </button>
               <div className="composer-input">
-                {!chatting && outdated ? (
+                {!chatting && box.outdated ? (
                   <button
                     type="button"
                     className="reset-draft"
                     onPointerDown={(event) => event.preventDefault()}
                     onClick={() => {
-                      setText("");
+                      box.reset();
                       document.getElementById("shared-entry")?.focus();
                     }}
                   >
@@ -584,7 +587,7 @@ function Play({
                   id="shared-entry"
                   aria-label={chatting ? "Chat" : "Your guess"}
                   onKeyDown={(event) => {
-                    if (!chatting && event.key === "Escape") setText("");
+                    if (!chatting && event.key === "Escape") box.reset();
                   }}
                   className={chatting ? "" : "guess-entry"}
                   autoComplete="off"
@@ -593,12 +596,12 @@ function Play({
                   spellCheck={chatting}
                   enterKeyHint="send"
                   maxLength={chatting ? 256 : 64}
-                  value={chatting ? chat : text || opening}
-                  placeholder={chatting ? undefined : "Any word"}
+                  value={chatting ? chat : box.text}
+                  placeholder={chatting ? undefined : opening || "Any word"}
                   onChange={(event) => {
                     setSent("");
                     if (chatting) setChat(event.target.value);
-                    else setText(event.target.value);
+                    else box.type(event.target.value);
                   }}
                 />
               </div>
