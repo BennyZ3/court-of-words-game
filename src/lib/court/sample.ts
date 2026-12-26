@@ -148,7 +148,22 @@ export type SampleRound = {
   frozen: boolean;
   lengthKnown: boolean;
   pendingPoints: number;
+  /** Colour clues: letters found in place anywhere in the word, and those found last. */
+  placed?: number[];
+  fresh?: number[];
 };
+/** Colours a guess letter by letter: c is in place, m is elsewhere in the word, a is absent. */
+export function colourGuess(guess: string, secret: string) {
+  const spare = [...secret].filter((letter, index) => guess[index] !== letter);
+  return Array.from(guess, (letter, index) => {
+    if (secret[index] === letter) return "c";
+    const found = spare.indexOf(letter);
+    if (found < 0) return "a";
+    // A repeated letter is only gold as often as the secret has it left.
+    spare.splice(found, 1);
+    return "m";
+  }).join("");
+}
 export function submitSample(round: SampleRound, raw: string) {
   const guess = raw.trim().toUpperCase();
   if (guess.length < 2)

@@ -19,6 +19,7 @@ import {
   standings,
   canPlay,
   playCard,
+  lettersFound,
   decrees,
   selectionSeconds,
   total,
@@ -31,6 +32,7 @@ import { guessFeedback, hasGuessed, rememberGuess } from "@/lib/court/hints";
 import { Avatar, type Mood } from "./Avatar";
 import { Btn, Tiles } from "./CourtPreview";
 import { DecreeGuide, DecreeHand } from "./Decrees";
+import { GuessWord } from "./GuessWord";
 import { Honours } from "./Honours";
 import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
@@ -142,6 +144,7 @@ export default function LocalMatch({ settings, you, leave }: Props) {
         prediction,
         hand.cards,
         hand.clues,
+        settings.colourClues,
       ),
     );
     window.scrollTo(0, 0);
@@ -446,11 +449,15 @@ function Board({
           </span>
           <DiscoverySound
             visible={
-              board.prefix.length +
-              Number(round.randomIndex >= board.prefix.length) +
+              lettersFound(board) +
+              Number(
+                round.randomIndex >= board.prefix.length &&
+                  !board.placed?.includes(round.randomIndex),
+              ) +
               Number(
                 round.last &&
                   board.prefix.length < round.secret.length &&
+                  !board.placed?.includes(round.secret.length - 1) &&
                   round.randomIndex !== round.secret.length - 1,
               )
             }
@@ -463,7 +470,8 @@ function Board({
             prefix={board.prefix}
             lengthKnown={board.lengthKnown}
             finalKnown={round.last}
-            revealedIndex={round.randomIndex}
+            placed={[round.randomIndex, ...(board.placed ?? [])]}
+            fresh={board.fresh}
             secret={round.secret}
           />
         </div>
@@ -482,7 +490,7 @@ function Board({
         <div className="clue-bar">
           <span>
             {round.teams
-              ? `${settings.house} · ${letters(board.prefix.length)}`
+              ? `${settings.house} · ${letters(lettersFound(board))}`
               : board.lengthKnown
                 ? letters(round.secret.length)
                 : "Hidden length"}
@@ -490,7 +498,7 @@ function Board({
           </span>
           {round.teams && (
             <span>
-              {rival(settings.house)} · {letters(round.boards[1]!.prefix.length)}
+              {rival(settings.house)} · {letters(lettersFound(round.boards[1]!))}
             </span>
           )}
           {active && (
@@ -627,10 +635,7 @@ function Board({
                   {entry.kind === "chat" ? (
                     <span className="chat-text">{entry.text}</span>
                   ) : (
-                    <span className="guess-word">
-                      <b>{entry.text.slice(0, match)}</b>
-                      {entry.text.slice(match)}
-                    </span>
+                    <GuessWord text={entry.text} marks={entry.marks} match={match} />
                   )}
                   {entry.points > 0 && <span className="points">+{entry.points}</span>}
                 </div>

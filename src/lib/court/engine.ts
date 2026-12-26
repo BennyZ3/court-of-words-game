@@ -1,4 +1,4 @@
-import { submitSample, type Player, type SampleRound } from "./sample";
+import { colourGuess, submitSample, type Player, type SampleRound } from "./sample";
 
 export const modes = [
   "Royal Rotation",
@@ -94,6 +94,7 @@ export type Settings = {
   /** One of the round choices for the mode. */
   rounds: number;
   bypass: boolean;
+  colourClues: boolean;
   house: string;
   teammates: string[];
   level: number;
@@ -106,6 +107,8 @@ export type Entry = {
   side: number;
   /** Letters a guess uncovered. */
   found?: number;
+  /** With colour clues, how each letter of a guess fared. */
+  marks?: string;
 };
 type Award = {
   letters: number;
@@ -133,6 +136,7 @@ export function createRound(
   prophecy = "",
   cards: Card[] = [],
   clues: Partial<Record<"category" | "definition", string>> = {},
+  colourClues = false,
 ) {
   const board = (): SampleRound => ({
     secret,
@@ -140,10 +144,12 @@ export function createRound(
     lengthKnown: false,
     frozen: false,
     pendingPoints: 0,
+    ...(colourClues && { placed: [], fresh: [0] }),
   });
   return {
     secret,
     monarch,
+    colourClues,
     teams: teammates !== false,
     teammates: teammates || [],
     prophecy,
@@ -178,12 +184,26 @@ export function createRound(
   };
 }
 export type Round = ReturnType<typeof createRound>;
-function hiddenPositions(round: Round, prefix = round.boards[0]!.prefix.length) {
+/** How many letters a board has found for itself. */
+export const lettersFound = ({ prefix, placed = [] }: SampleRound) =>
+  prefix.length + placed.filter((index) => index >= prefix.length).length;
+/** Lets the opening run on through letters already found further along. */
+function extend(board: SampleRound, fresh: number[]) {
+  if (!board.placed) return;
+  board.fresh = fresh;
+  while (board.placed.includes(board.prefix.length))
+    board.prefix = board.secret.slice(0, board.prefix.length + 1);
+}
+function hiddenPositions(round: Round, board = round.boards[0]!) {
+  const prefix = board.prefix.length;
   return Array.from(
     { length: round.secret.length - prefix },
     (_, offset) => prefix + offset,
   ).filter(
-    (index) => index !== round.randomIndex && !(round.last && index === round.secret.length - 1),
+    (index) =>
+      index !== round.randomIndex &&
+      !board.placed?.includes(index) &&
+      !(round.last && index === round.secret.length - 1),
   );
 }
 export const selectionSeconds = 30;
@@ -279,8 +299,11 @@ export function playCard(round: Round, card: Card) {
   }
   if (card === "vowels" || card === "both") round.vowels = true;
   if (card === "last") round.last = true;
-  if (card === "next" || card === "double")
-    board.prefix = round.secret.slice(0, hiddenPositions(round)[card === "next" ? 0 : 1]! + 1);
+  if (card === "next" || card === "double") {
+    const next = hiddenPositions(round).slice(0, card === "next" ? 1 : 2);
+    board.prefix = round.secret.slice(0, next.at(-1)! + 1);
+    extend(board, next);
+  }
   const decree = decrees[card];
   round.rate = Math.min(maxPointsPerSecond * 4, round.rate + decree.rate);
   round.active = { card, end: round.elapsed + decree.seconds };
@@ -322,8 +345,8 @@ export function guess(
   for (const item of eligible) item.credited.push(id);
   const grace = eligible.length * 5;
   const endIndex = result.solved ? text.length : result.round.prefix.length;
-  const discoveries = hiddenPositions(round, board.prefix.length).filter(
-    (index) => index < endIndex,
+  const discoveries = hiddenPositions(round, board).filter((index) =>
+    round.colourClues ? text[index] === round.secret[index] : index < endIndex,
   );
   const points = discoveries.length * 10 + (discoveries.length >= 3 ? 10 : 0) + grace;
   if (result.solved) {
@@ -355,7 +378,8 @@ export function guess(
   } else if (!round.first) {
     award.discovered += discoveries.length;
     award.letters += points;
-    for (const index of discoveries)
+    // Only an unbroken opening can be what a rival was midway through typing.
+    for (const index of discoveries.filter((at) => round.secret.startsWith(text.slice(0, at + 1))))
       round.discoveries.push({
         prefix: text.slice(0, index + 1),
         time: round.elapsed,
@@ -363,8 +387,19 @@ export function guess(
         side: team,
         credited: [],
       });
-    round.boards[team] = result.round;
-    round.feed.push({ id, text, kind: "guess", side: team, points, found: discoveries.length });
+    const next = result.round;
+    if (next.placed) next.placed = [...next.placed, ...discoveries];
+    extend(next, discoveries.length ? discoveries : (next.fresh ?? []));
+    round.boards[team] = next;
+    round.feed.push({
+      id,
+      text,
+      kind: "guess",
+      side: team,
+      points,
+      found: discoveries.length,
+      ...(round.colourClues && { marks: colourGuess(text, round.secret) }),
+    });
   }
   return "";
 }

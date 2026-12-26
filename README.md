@@ -102,6 +102,9 @@ same thing on this computer.
 All four work with bots and with 2-10 people: Seize the Crown, Royal Rotation, The Royal Oracle and
 Rival Houses. The host can add bots to a shared court, in the lobby or mid-match. A house scores the sum of its players' points, whatever its size.
 
+Colour clues are optional in every mode: letters guessed in the right place turn over anywhere on the
+board, and each guess is coloured letter by letter.
+
 ## Checks
 
 `npm test`, `npm run lint` and `npx tsc --noEmit`. `npm run dev:preview` shows the sample-screen

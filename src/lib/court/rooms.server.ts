@@ -23,6 +23,7 @@ import {
   tick,
   selectionSeconds,
   decrees,
+  lettersFound,
   houses,
   houseEarnings,
   minPlayers,
@@ -87,6 +88,7 @@ const command = z.object({
     .max(levels.length - 1)
     .optional(),
   bypass: z.boolean().optional(),
+  colourClues: z.boolean().optional(),
   houses: z.array(z.string()).length(2).optional(),
   /** A guess still being typed. Only ever used to time-stamp it, never shown or saved. */
   draft: z.string().max(64).optional(),
@@ -127,6 +129,8 @@ type Room = {
   rounds: number;
   level: number;
   bypass: boolean;
+  /** Missing from courts saved before it existed. */
+  colourClues?: boolean;
   houses: string[];
   /** Secrets already played, kept across rematches. */
   used: string[];
@@ -226,7 +230,16 @@ function lock(
   });
   const first =
     room.mode === "Rival Houses" && seats.filter((seat) => seat.house === 0).map((seat) => seat.id);
-  game.round = createRound(word, game.monarch, roster, first, prediction, cards, clues);
+  game.round = createRound(
+    word,
+    game.monarch,
+    roster,
+    first,
+    prediction,
+    cards,
+    clues,
+    !!room.colourClues,
+  );
   game.round.houseNames = room.houses.map((house) => `House ${house}`);
   room.used.push(word);
   game.started = now;
@@ -335,14 +348,23 @@ function gameView(room: Room, seat: Seat, now: number) {
         ? round.houseNames[side(round, round.first)]!
         : (names[round.first] ?? ""),
     prefix: board.prefix,
+    fresh: board.fresh,
     tiles: Array.from(
       // Before the length is known, nothing past the furthest revealed letter may leave the server.
       board.lengthKnown
         ? round.secret
-        : round.secret.slice(0, Math.max(board.prefix.length, round.randomIndex + 1)),
+        : round.secret.slice(
+            0,
+            Math.max(
+              board.prefix.length,
+              round.randomIndex + 1,
+              ...(board.placed ?? []).map((index) => index + 1),
+            ),
+          ),
       (letter, index) =>
         index < board.prefix.length ||
         index === round.randomIndex ||
+        board.placed?.includes(index) ||
         (round.last && index === round.secret.length - 1)
           ? letter
           : "_",
@@ -367,7 +389,7 @@ function gameView(room: Room, seat: Seat, now: number) {
       .filter((entry) => !round.teams || entry.side === team || entry.side === -1)
       .slice(-60),
     scores: scores.filter((player) => !round.teams || side(round, player.id) === team),
-    rivalLetters: round.teams ? round.boards[1 - team]!.prefix.length : null,
+    rivalLetters: round.teams ? lettersFound(round.boards[1 - team]!) : null,
   };
 }
 function dropSeat(room: Room, key: string, now: number) {
@@ -441,6 +463,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     roundChoices: roundChoices(room.mode),
     level: room.level,
     bypass: room.bypass,
+    colourClues: !!room.colourClues,
     houses: room.houses,
     members,
     game: gameView(room, seat, now),
@@ -528,6 +551,7 @@ function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
     }
     if (request.level !== undefined) room.level = request.level;
     if (request.bypass !== undefined) room.bypass = request.bypass;
+    if (request.colourClues !== undefined) room.colourClues = request.colourClues;
     if (request.houses) {
       const [left, right] = request.houses;
       if (left === right || ![left, right].every((name) => houses.includes(name!)))

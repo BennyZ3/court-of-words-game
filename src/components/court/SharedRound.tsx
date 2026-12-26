@@ -9,6 +9,7 @@ import { Btn, Tiles } from "./CourtPreview";
 import { CourtMenu, type Send as SendAction } from "./CourtMenu";
 import { DecreeGuide, DecreeHand } from "./Decrees";
 import { DiscoverySound } from "./DiscoverySound";
+import { GuessWord } from "./GuessWord";
 import { Honours } from "./Honours";
 import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
@@ -399,10 +400,8 @@ function Play({
             prefix={game.prefix}
             lengthKnown={game.lengthKnown}
             secret={game.tiles}
-            finalKnown={game.lengthKnown && !game.tiles.endsWith("_")}
-            revealedIndex={[...game.tiles].findIndex(
-              (letter, index) => index >= game.prefix.length && letter !== "_",
-            )}
+            placed={[...game.tiles].flatMap((letter, index) => (letter === "_" ? [] : [index]))}
+            fresh={game.fresh}
           />
         </div>
         {game.first && (
@@ -525,10 +524,7 @@ function Play({
                   )}
                   {entry.id && <strong className="feed-name">{name(entry.id)}</strong>}
                   {entry.kind === "guess" ? (
-                    <span className="guess-word">
-                      <b>{entry.text.slice(0, match)}</b>
-                      {entry.text.slice(match)}
-                    </span>
+                    <GuessWord text={entry.text} marks={entry.marks} match={match} />
                   ) : (
                     <span className="chat-text">{entry.text}</span>
                   )}

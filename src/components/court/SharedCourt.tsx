@@ -12,6 +12,7 @@ import { CourtMenu } from "./CourtMenu";
 import { SharedRound } from "./SharedRound";
 import {
   bypassHelp,
+  colourCluesHelp,
   difficultyHelp,
   lobbyStatus,
   modeHelp,
@@ -329,6 +330,15 @@ export default function SharedCourt({
                     Shuffle houses
                   </Btn>
                 )}
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={view.colourClues}
+                    onChange={(event) => set({ colourClues: event.target.checked })}
+                  />{" "}
+                  Colour clues
+                </label>
+                <p className="settings-description">{colourCluesHelp}</p>
                 {crowned && (
                   <label className="check-label">
                     <input

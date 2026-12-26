@@ -5,7 +5,7 @@ import { earned, honourHelp, honours, record, type Tally } from "../lib/court/ho
 import { related } from "../lib/court/lookup";
 import { collections } from "../lib/court/word-list";
 import { definitions, draw, spoils } from "../lib/court/words";
-import { players } from "../lib/court/sample";
+import { colourGuess, players } from "../lib/court/sample";
 
 let now = Date.now();
 type Reply = ReturnType<typeof roomCommand>;
@@ -527,5 +527,87 @@ describe("Bots in shared courts", () => {
     expect(run(1, "sync").host).toBe(id(1));
     run(1, "leave");
     expect(() => roomCommand({ action: "join", code }, now)).toThrow("not found");
+  });
+});
+
+describe("Colour clues", () => {
+  const board = () =>
+    createRound("CANDLE", "", players.slice(0, 3), false, "", [], {}, true) as Round;
+  it("colours repeated letters only as often as the secret has them", () => {
+    expect(colourGuess("CASTLE", "CANDLE")).toBe("ccaacc");
+    expect(colourGuess("CELLED", "CANDLE")).toBe("cmmaam");
+    expect(colourGuess("LLAMA", "CANDLE")).toBe("mamaa");
+    expect(colourGuess("CANDLES", "CANDLE")).toBe("cccccca");
+  });
+  it("turns over letters in place anywhere, and joins them to the opening", () => {
+    const round = board();
+    expect(guess(round, "leo", "CASTLE", () => true)).toBe("");
+    expect(round.boards[0]).toMatchObject({ prefix: "CA", placed: [1, 4, 5], fresh: [1, 4, 5] });
+    expect(round.feed.at(-1)).toMatchObject({ points: 40, found: 3, marks: "ccaacc" });
+    expect(guess(round, "ava", "CORN", () => true)).toContain("Start your guess with CA");
+    guess(round, "ava", "CANDID", () => true);
+    // N and D complete the word, so only sending it is left.
+    expect(round.feed.at(-1)).toMatchObject({ found: 2, points: 20 });
+    expect(round.boards[0]!.prefix).toBe("CANDLE");
+    guess(round, "you", "CANDLE", () => true);
+    expect(round.awards["you"]).toMatchObject({ completion: 100, letters: 0 });
+  });
+  it("leaves the usual rules alone when off", () => {
+    const round = createRound("CANDLE", "", players.slice(0, 3));
+    guess(round, "leo", "CASTLE", () => true);
+    expect(round.boards[0]!.prefix).toBe("CA");
+    expect(round.boards[0]!.placed).toBeUndefined();
+    expect(round.feed.at(-1)!.marks).toBeUndefined();
+    expect(round.feed.at(-1)!.points).toBe(10);
+  });
+  it("is the host's choice, and never sends hidden letters or the length", () => {
+    const { run } = court(3);
+    expect(() => run(1, "settings", { colourClues: true })).toThrow("Host only");
+    expect(run(0, "settings", { colourClues: true }).colourClues).toBe(true);
+    run(0, "start");
+    run(0, "lock", { text: "BUTTERFLY" });
+    const seen = active(run(1, "guess", { text: "BETTER" }));
+    // T and T, E and R sit in place: B _ T T E R, then an unknown amount more.
+    expect(seen).toMatchObject({ prefix: "B", tiles: "B_TTER", lengthKnown: false });
+    expect(seen.feed.at(-1)!.marks).toBe("cacccc");
+    expect(JSON.stringify(run(2, "sync"))).not.toContain("BUTTERFLY");
+    expect(active(run(2, "guess", { text: "BUTLER" }))).toMatchObject({ prefix: "BUTTER" });
+  });
+  it("keeps each house's letters to itself", () => {
+    const { run } = court(2, { mode: "Rival Houses", colourClues: true });
+    run(0, "start");
+    const first = active(run(0, "sync")).prefix;
+    const word = collections
+      .flat()
+      .map((item) => item.word)
+      .find((item) => item.startsWith(first))!;
+    run(0, "guess", { text: word });
+    const mine = active(run(0, "sync"));
+    const theirs = active(run(1, "sync"));
+    expect(theirs.tiles).toBe(first);
+    expect(theirs.feed.filter((entry) => entry.kind === "guess")).toHaveLength(0);
+    if (!mine.first) expect(theirs.rivalLetters).toBe(mine.tiles.replaceAll("_", "").length);
+  });
+  it("plays through with bots in every mode", () => {
+    for (const mode of ["Seize the Crown", "Royal Rotation", "The Royal Oracle", "Rival Houses"]) {
+      const { run, id, wait } = court(1, { mode, colourClues: true });
+      for (let index = 0; index < 3; index++) run(0, "bot");
+      let view = run(0, "start");
+      let marked = 0;
+      while (view.game) {
+        if (view.game.monarch === id(0))
+          run(0, "lock", { text: `${["CANDLE", "BUTTON"][view.game.turn % 2]}` });
+        else if (view.game.monarch) wait(4);
+        for (let step = 0; step < 125; step += 5) {
+          wait(5);
+          const { game } = run(0, "sync");
+          if (game?.phase === "active")
+            marked += game.feed.filter((entry) => entry.marks?.length === entry.text.length).length;
+        }
+        reveal(run(0, "sync"));
+        view = run(0, "next");
+      }
+      expect(marked).toBeGreaterThan(0);
+    }
   });
 });

@@ -35,6 +35,15 @@ export function HowToPlay() {
           </p>
         </section>
         <section>
+          <strong>Colour clues</strong>
+          <p>
+            If the host turns these on, every letter you guess is coloured.{" "}
+            <i data-mark="c">Green</i> is in the right place and turns over on the board,{" "}
+            <i data-mark="m">gold</i> is in the word but elsewhere, and <i data-mark="a">grey</i>{" "}
+            isn’t in it.
+          </p>
+        </section>
+        <section>
           <strong>Score</strong>
           <p>
             Each new letter is worth 10 points, plus 10 more for finding three or more at once.

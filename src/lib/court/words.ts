@@ -1,4 +1,13 @@
-import { guess, side, tick, canPlay, playCard, type Round, type Card } from "./engine";
+import {
+  guess,
+  side,
+  tick,
+  canPlay,
+  playCard,
+  lettersFound,
+  type Round,
+  type Card,
+} from "./engine";
 import type { Found } from "./lookup";
 import { collections, levels } from "./word-list";
 export { levels };
@@ -151,7 +160,7 @@ export function advance(
     if (second % 4 || !bots.length) continue;
     const bot = bots[Math.floor(Math.random() * bots.length)]!;
     const board = round.boards[side(round, bot.id)]!;
-    const remaining = round.secret.length - board.prefix.length;
+    const remaining = round.secret.length - lettersFound(board);
     const target = round.secret.slice(
       0,
       board.prefix.length + Number(second % 12 === 0 && remaining > 1),
@@ -169,7 +178,12 @@ export function advance(
     const solve =
       (second >= 24 || round.used.length > 0) &&
       Math.random() < Math.min(0.9, (remaining <= 1 ? 0.55 : second / 190) + clueBoost);
-    const choice = solve ? round.secret : options[Math.floor(Math.random() * options.length)];
+    // With colour clues, prefer words that keep the letters already in place.
+    const fitting = options.filter((word) =>
+      board.placed?.every((index) => word[index] === round.secret[index]),
+    );
+    const pool = fitting.length ? fitting : options;
+    const choice = solve ? round.secret : pool[Math.floor(Math.random() * pool.length)];
     if (choice) guess(round, bot.id, choice, words.valid);
   }
   tick(round, now);

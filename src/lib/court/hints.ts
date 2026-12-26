@@ -19,6 +19,8 @@ export const difficultyHelp =
   "Familiar means everyday words. Each step up is rarer, all the way to Expert.";
 export const suggestionHelp =
   "Sets how rare the suggested words are. Whoever wears the crown can still type their own.";
+export const colourCluesHelp =
+  "Colours every letter guessed: green is in the right place, gold is in the word but elsewhere, grey isn’t in it. Green letters turn over on the board wherever they are, so words fall faster.";
 export const bypassHelp =
   "Lets whoever wears the crown use names and inside jokes. Guessers aren’t told, so warn them first.";
 

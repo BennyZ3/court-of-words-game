@@ -34,7 +34,13 @@ import {
   type Settings,
 } from "@/lib/court/engine";
 import { defaultLevel, levels, shuffle } from "@/lib/court/words";
-import { difficultyHelp, modeHelp, suggestionHelp, summary } from "@/lib/court/hints";
+import {
+  difficultyHelp,
+  modeHelp,
+  colourCluesHelp,
+  suggestionHelp,
+  summary,
+} from "@/lib/court/hints";
 import { readySound } from "@/lib/court/sound";
 import { deviceSeat, rememberSeat, tabSeat } from "@/lib/court/seats";
 /** Shared courts need a server to referee: development, `build:host` or `build:cloud`. */
@@ -111,22 +117,25 @@ export function Tiles({
   prefix,
   lengthKnown = false,
   finalKnown = false,
-  revealedIndex = -1,
+  placed = [],
+  fresh = [prefix.length - 1],
   secret = "CHAMPION",
 }: {
   prefix: string;
   lengthKnown?: boolean;
   finalKnown?: boolean;
-  revealedIndex?: number;
+  /** Letters shown beyond the opening. */
+  placed?: number[];
+  /** The latest letters found. */
+  fresh?: number[] | undefined;
   secret?: string;
 }) {
   const visible = (index: number) =>
-    index < prefix.length || index === revealedIndex || (finalKnown && index === secret.length - 1);
+    index < prefix.length || placed.includes(index) || (finalKnown && index === secret.length - 1);
   // A letter found further along shows its gap, but not how much of the word follows it.
-  const open = !lengthKnown && revealedIndex >= prefix.length;
-  const shown = Array.from(
-    lengthKnown ? secret : open ? secret.slice(0, revealedIndex + 1) : prefix,
-  );
+  const furthest = Math.max(-1, ...placed);
+  const open = !lengthKnown && furthest >= prefix.length;
+  const shown = Array.from(lengthKnown ? secret : open ? secret.slice(0, furthest + 1) : prefix);
   const spoken = shown.map((letter, index) => (visible(index) ? letter : "blank")).join(", ");
   return (
     <div
@@ -137,7 +146,7 @@ export function Tiles({
       {shown.map((letter, i) => (
         <span
           key={i}
-          className={`letter-tile ${i === prefix.length - 1 ? "newest" : ""} ${visible(i) ? "" : "unknown"}`}
+          className={`letter-tile ${fresh.includes(i) ? "newest" : ""} ${visible(i) ? "" : "unknown"}`}
         >
           <span>{visible(i) ? letter : ""}</span>
           {!visible(i) && <i />}
@@ -669,6 +678,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
   const [house, setHouse] = useState("Jade");
   const [level, setLevel] = useState(String(defaultLevel));
   const [bypass, setBypass] = useState(false);
+  const [colourClues, setColourClues] = useState(false);
   return (
     <>
       <div className="page-heading">
@@ -841,6 +851,15 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
               />{" "}
               Allow secret words outside the dictionary
             </label>
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={colourClues}
+                onChange={(e) => setColourClues(e.target.checked)}
+              />{" "}
+              Colour clues
+            </label>
+            <p className="settings-description">{colourCluesHelp}</p>
             <Btn
               disabled={!ready || (mode === "Rival Houses" && teammates.length !== 2)}
               onClick={() =>
@@ -851,6 +870,7 @@ function Lobby({ you, onStart }: { you: Player; onStart: (settings: Settings) =>
                   teammates,
                   level: Number(level),
                   bypass,
+                  colourClues,
                 })
               }
             >

@@ -955,3 +955,45 @@
 .court-app .add-bot:disabled {
   opacity: 0.5;
 }
+/* Colour clues: filled for letters in the word, hollow for those that are not. */
+.court-app .guess-word.marked {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.court-app [data-mark] {
+  font-style: normal;
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.court-app .guess-word [data-mark] {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 22px;
+}
+.court-app .how-to-play [data-mark] {
+  padding: 0 4px;
+}
+.court-app [data-mark="c"] {
+  background: #1c8460;
+  color: #fff;
+}
+.court-app [data-mark="m"] {
+  background: #ffda5b;
+  color: #17241f;
+}
+.court-app [data-mark="a"] {
+  border-color: var(--court-line);
+  color: var(--court-soft);
+}
+/* Leaves room for the "more letters" dots beside a long, open-ended word. */
+@media (max-width: 420px) {
+  .court-app .tiles:has(.tiles-more):has(:nth-child(9)) {
+    gap: 4px;
+  }
+  .court-app .tiles:has(.tiles-more):has(:nth-child(9)) .letter-tile {
+    width: 24px;
+  }
+}
