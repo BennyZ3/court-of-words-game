@@ -254,7 +254,7 @@ export default function SharedCourt({
               <strong className="court-code">{view.code}</strong>
               <Invitation code={view.code} origins={origins} />
               <p className="settings-description">
-                4–10 players. Everyone must be connected and ready to start.
+                2–10 players. Everyone must be connected and ready to start.
               </p>
               <fieldset className="shared-settings" disabled={!host || busy}>
                 <label>

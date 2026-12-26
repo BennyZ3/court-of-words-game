@@ -354,7 +354,7 @@ export function CourtPreview({
                 <p>
                   {summary}
                   <br />
-                  For 4–10 players.
+                  For 2–10 players.
                 </p>
                 <HowToPlay />
                 <div className="intro-faces">
@@ -362,7 +362,7 @@ export function CourtPreview({
                     <Avatar key={p.id} player={p} large />
                   ))}
                   <span>
-                    4–10 players
+                    2–10 players
                     <br />
                     <b>No accounts. Just good company.</b>
                   </span>

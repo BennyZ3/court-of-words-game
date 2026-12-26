@@ -11,6 +11,8 @@ export const roundChoices = (mode: string) =>
   Array.from({ length: mode === "Royal Rotation" ? 3 : 12 }, (_, index) => index + 1);
 export const defaultRounds = (mode: string) => (mode === "Royal Rotation" ? 1 : 2);
 export const houses = ["Jade", "Ruby", "Sapphire", "Amber", "Amethyst"];
+/** The fewest people who can start a court. */
+export const minPlayers = 2;
 export const maxPointsPerSecond = 3;
 export const decrees = {
   category: {
@@ -335,7 +337,9 @@ export function guess(
       round.frozenScores = standings(round);
       round.first = id;
       round.active = null;
-      round.deadline = Math.min(round.deadline, round.elapsed + 10);
+      // The last call is for the other guessers. With none, only the celebration needs time.
+      const others = round.roster.some((player) => player.id !== id && player.id !== round.monarch);
+      round.deadline = Math.min(round.deadline, round.elapsed + (others ? 10 : 3));
       for (const current of round.boards) current.frozen = true;
       award.discovered += discoveries.length;
       award.letters += points;

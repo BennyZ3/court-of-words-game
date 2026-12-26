@@ -9,6 +9,7 @@ export function SolvedBanner({
   face,
   solved,
   guessing,
+  over = false,
 }: {
   winner: string;
   /** Whoever the banner names. Left out when only their house may be known. */
@@ -16,6 +17,8 @@ export function SolvedBanner({
   solved: boolean;
   /** Whether this player can still solve it. */
   guessing: boolean;
+  /** Whether nobody is left to guess. */
+  over?: boolean;
 }) {
   return (
     // The flash sits outside the banner, whose own animation would otherwise confine it.
@@ -24,7 +27,13 @@ export function SolvedBanner({
         {face ? <Avatar player={face} mood="delighted" /> : <Crown size={20} />}
         <strong>{solved ? "You solved it!" : `${winner} solved it!`}</strong>
         <span>
-          {solved ? "Keep it secret." : guessing ? "Quick, you still can too." : "Final guesses."}
+          {over
+            ? "On to the reveal."
+            : solved
+              ? "Keep it secret."
+              : guessing
+                ? "Quick, you still can too."
+                : "Final guesses."}
         </span>
       </div>
       <i className="solved-glow" aria-hidden="true" />

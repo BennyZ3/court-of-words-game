@@ -99,7 +99,7 @@ same thing on this computer.
 
 ## Game modes
 
-All four work with bots and with 4-10 people: Seize the Crown, Royal Rotation, The Royal Oracle and
+All four work with bots and with 2-10 people: Seize the Crown, Royal Rotation, The Royal Oracle and
 Rival Houses. A house scores the sum of its players' points, whatever its size.
 
 ## Checks

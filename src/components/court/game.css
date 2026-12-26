@@ -944,3 +944,7 @@
     white-space: nowrap;
   }
 }
+/* Two players have no prophecy between the word and the buttons. */
+.court-app .selection-panel > input + .selection-actions {
+  margin-top: 14px;
+}

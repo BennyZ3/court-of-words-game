@@ -49,13 +49,13 @@ it("keeps seats across refresh, gates starts and transfers the host after 30 sec
   expect(sync(30000).host).toBe(guest.view.me);
   expect(() => sync(86430000)).toThrow("expired");
 });
-it("requires four ready players and caps the lobby at ten", () => {
+it("requires two ready players and caps the lobby at ten", () => {
   const host = roomCommand({ action: "create" });
   const code = host.view.code;
   for (let index = 0; index < 10; index++) {
     const { token } = index ? roomCommand({ action: "join", code }) : host;
     const { view } = roomCommand({ action: "ready", ready: true, code, token });
-    expect(view.canStart).toBe(index >= 3);
+    expect(view.canStart).toBe(index >= 1);
   }
   expect(() => roomCommand({ action: "join", code })).toThrow("full");
 });

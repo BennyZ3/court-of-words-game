@@ -1,4 +1,4 @@
-import type { modes } from "./engine";
+import { minPlayers, type modes } from "./engine";
 import type { RoomView } from "./rooms.server";
 
 /** The game in a sentence, for people who have never seen it. */
@@ -35,13 +35,13 @@ export function lobbyStatus({
 }: Pick<RoomView, "mode" | "me" | "host"> & {
   members: Pick<RoomView["members"][number], "id" | "name" | "house" | "ready" | "connected">[];
 }) {
-  const missing = 4 - members.length;
+  const missing = minPlayers - members.length;
   if (missing > 0) return `Need ${missing} more player${missing === 1 ? "" : "s"} to start.`;
   if (
     mode === "Rival Houses" &&
-    [0, 1].some((house) => members.filter((member) => member.house === house).length < 2)
+    [0, 1].some((house) => !members.some((member) => member.house === house))
   )
-    return "Each house needs at least two players.";
+    return "Each house needs at least one player.";
   const offline = members.filter((member) => !member.connected);
   if (offline.length) return `Waiting for ${list(offline.map(({ name }) => name))} to reconnect.`;
   const others = members.filter((member) => !member.ready && member.id !== me);

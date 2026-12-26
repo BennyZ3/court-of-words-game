@@ -209,11 +209,11 @@ describe("Every mode, shared", () => {
     expect(houseScores![house(0)]).toBeGreaterThanOrEqual(100);
     expect(houseScores![house(rival)]).toBe(0);
   });
-  it("needs two in each house and lets the host arrange them", () => {
-    const { run, id } = court(4, { mode: "Rival Houses" });
+  it("needs someone in each house and lets the host arrange them", () => {
+    const { run, id } = court(2, { mode: "Rival Houses" });
     expect(run(0, "sync").canStart).toBe(true);
     expect(run(0, "house", { player: id(1) }).canStart).toBe(false);
-    expect(() => run(0, "start")).toThrow("two in each house");
+    expect(() => run(0, "start")).toThrow("Each house needs");
     expect(() => run(1, "shuffle")).toThrow("Host only");
     expect(run(0, "shuffle").canStart).toBe(true);
     expect(() => run(0, "settings", { houses: ["Jade", "Jade"] })).toThrow("different");
@@ -399,5 +399,54 @@ describe("Royal Honours", () => {
       detail: "CANDLE, never solved",
     });
     expect(tally.stats[monarch!]).toMatchObject({ discovered: 2, chats: 0 });
+  });
+});
+
+describe("Small courts", () => {
+  it.each([2, 3])("finishes every mode with %i players", (size) => {
+    for (const mode of ["Seize the Crown", "Royal Rotation", "The Royal Oracle", "Rival Houses"]) {
+      const { run, wait, seats } = court(size, { mode });
+      let view = run(0, "start");
+      let rounds = 0;
+      while (view.game && rounds < 10) {
+        rounds++;
+        const king = seats.findIndex((seat) => seat.view.me === view.game!.monarch);
+        if (king >= 0) run(king, "lock", { text: ["CANDLE", "BUTTON", "GARDEN"][rounds - 1] });
+        const solver = king === 0 ? 1 : 0;
+        const letter = active(run(solver, "sync")).prefix;
+        // The Oracle's word is unknown here, so those rounds run out of time.
+        if (king >= 0) run(solver, "guess", { text: active(run(king, "sync")).secret });
+        else expect(letter).toHaveLength(1);
+        wait(king >= 0 ? 10 : 121);
+        const seen = reveal(run(0, "sync"));
+        expect(seen.results).toHaveLength(size);
+        if (seen.final) expect(seen.honours).toBeDefined();
+        view = run(0, "next");
+      }
+      expect(rounds).toBe(mode === "Royal Rotation" ? size : 2);
+    }
+  });
+  it("swaps the crown between two players, without the wait or a free prophecy", () => {
+    const { run, id, wait } = court(2);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE", prediction: id(1) });
+    run(1, "guess", { text: "CANDLE" });
+    wait(2);
+    active(run(0, "sync"));
+    wait(1);
+    const seen = reveal(run(0, "sync"));
+    expect(seen.prophecy).toBe("");
+    expect(seen.awards[id(0)]!.bonus).toBe(0);
+    expect(run(0, "next").game).toMatchObject({ turn: 2, monarch: id(1) });
+  });
+  it("keeps the last call and the prophecy with three", () => {
+    const { run, id, wait } = court(3);
+    run(0, "start");
+    run(0, "lock", { text: "CANDLE", prediction: id(1) });
+    run(1, "guess", { text: "CANDLE" });
+    wait(9);
+    active(run(0, "sync"));
+    wait(1);
+    expect(reveal(run(0, "sync")).awards[id(0)]!.bonus).toBe(15);
   });
 });

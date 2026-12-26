@@ -115,23 +115,25 @@ function Selection({
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <label className="selection-prophecy">
-            Prophecy · +15 if correct
-            <select
-              aria-label="Prophecy: who solves first?"
-              value={prediction}
-              onChange={(event) => setPrediction(event.target.value)}
-            >
-              <option value="">No prediction</option>
-              {view.members
-                .filter((member) => member.id !== view.me)
-                .map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name} solves first
-                  </option>
-                ))}
-            </select>
-          </label>
+          {view.members.length > 2 && (
+            <label className="selection-prophecy">
+              Prophecy · +15 if correct
+              <select
+                aria-label="Prophecy: who solves first?"
+                value={prediction}
+                onChange={(event) => setPrediction(event.target.value)}
+              >
+                <option value="">No prediction</option>
+                {view.members
+                  .filter((member) => member.id !== view.me)
+                  .map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name} solves first
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
           {custom && (
             <WordClues
               found={found}
@@ -409,6 +411,8 @@ function Play({
             face={seat(game.solved ? view.me : game.first)}
             solved={game.solved}
             guessing={!chatOnly}
+            // One guesser against the Monarch: nobody else is left to solve it.
+            over={!!game.monarch && game.scores.length === 2}
           />
         )}
         <div className="clue-bar">

@@ -24,6 +24,7 @@ import {
   decrees,
   houses,
   houseEarnings,
+  minPlayers,
   modes,
   roundChoices,
   defaultRounds,
@@ -415,7 +416,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
   }));
   const balanced =
     room.mode !== "Rival Houses" ||
-    [0, 1].every((house) => members.filter((member) => member.house === house).length >= 2);
+    [0, 1].every((house) => members.some((member) => member.house === house));
   return {
     code: room.code,
     host: room.host,
@@ -429,7 +430,7 @@ function snapshot(room: Room, seat: Seat, now: number) {
     members,
     game: gameView(room, seat, now),
     canStart:
-      members.length >= 4 &&
+      members.length >= minPlayers &&
       balanced &&
       members.every((member) => member.connected && member.ready),
   };
@@ -498,8 +499,8 @@ function lobbyCommand(room: Room, seat: Seat, request: Request, now: number) {
     if (!snapshot(room, seat, now).canStart)
       throw Error(
         room.mode === "Rival Houses"
-          ? "You need four ready players, with at least two in each house."
-          : "The host needs at least four ready players.",
+          ? "Each house needs at least one player, and everyone must be ready."
+          : "You need at least two players, and everyone must be ready.",
       );
     const seats = [...room.seats.values()];
     for (const player of seats) player.points = 0;
@@ -555,7 +556,9 @@ function matchCommand(room: Room, game: Game, seat: Seat, request: Request, now:
         (request.prediction === seat.id || !seatOf(room, request.prediction))
       )
         throw Error("Choose another player.");
-      lock(room, game, word, now, request.prediction, request.category);
+      // With one guesser there is nothing to predict.
+      const prediction = room.seats.size > 2 ? request.prediction : "";
+      lock(room, game, word, now, prediction, request.category);
     } else if (action === "lookup") findClues(game, text.toUpperCase().slice(0, 30));
     else if (action === "reroll") game.options = offer(room);
     else if (action === "pass") passCrown(room, game, now);
