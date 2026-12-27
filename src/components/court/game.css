@@ -256,6 +256,27 @@
     min-height: 32px;
     color: inherit;
   }
+  .guess-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .composer-input .clear-draft {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--court-ink);
+  }
+  /* A larger area to tap than the text itself. */
+  .composer-input .clear-draft::after {
+    content: "";
+    position: absolute;
+    inset: -10px -8px -4px;
+  }
   .composer-input .reset-draft {
     display: flex;
     align-items: center;

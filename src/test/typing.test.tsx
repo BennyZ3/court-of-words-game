@@ -12,17 +12,29 @@ describe("guess box", () => {
     act(() => void result.current.type("CHI"));
     rerender({ opening: "CHAM" });
     expect(result.current.text).toBe("CHI");
-    expect(result.current.outdated).toBe(true);
+    expect(result.current.offer).toBe(true);
     act(() => void result.current.type("CH"));
     expect(result.current.text).toBe("CH");
   });
   it("stays empty when emptied, and refills on request", () => {
     const { result, rerender } = box("CH");
-    act(() => void result.current.type(""));
+    act(() => result.current.clear());
     rerender({ opening: "CHA" });
     expect(result.current.text).toBe("");
     act(() => result.current.reset());
     expect(result.current.text).toBe("CHA");
+  });
+  it("starts empty but offers the opening when any word is allowed", () => {
+    const { result, rerender } = renderHook(({ prefix }) => useGuessBox(prefix, true), {
+      initialProps: { prefix: "CH" },
+    });
+    expect(result.current).toMatchObject({ text: "", offer: true });
+    act(() => result.current.fill());
+    expect(result.current).toMatchObject({ text: "CH", offer: false });
+    rerender({ prefix: "CHA" });
+    expect(result.current).toMatchObject({ text: "CH", offer: true });
+    act(() => result.current.reset());
+    expect(result.current).toMatchObject({ text: "", offer: true });
   });
   it("counts a letter once when it is solved as the player types it", () => {
     const { result, rerender } = box("CH");

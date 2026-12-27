@@ -4,8 +4,10 @@ import { settle, type Growth } from "@/lib/court/typing";
 /**
  * The guess box. It shows the opening until the player types, and from then on only the player
  * changes it: solved letters never rewrite a guess, and an emptied box stays empty.
+ * When guesses are `free` to begin with any letter it starts empty, but still offers the opening.
  */
-export function useGuessBox(opening: string) {
+export function useGuessBox(prefix: string, free = false) {
+  const opening = free ? "" : prefix;
   /** What the player typed, or null while the box is untouched. */
   const [draft, setDraft] = useState<string | null>(null);
   const shown = useRef(opening);
@@ -19,7 +21,8 @@ export function useGuessBox(opening: string) {
   return {
     draft,
     text: draft ?? opening,
-    outdated: draft !== null && !draft.toUpperCase().startsWith(opening),
+    /** Whether to offer the opening, because the box doesn't begin with it. */
+    offer: !(draft ?? opening).toUpperCase().startsWith(prefix),
     /** Takes the box's new contents and returns what it will hold. */
     type(value: string) {
       const next = settle(value, {
@@ -32,7 +35,17 @@ export function useGuessBox(opening: string) {
       setDraft(next);
       return next;
     },
-    /** Back to the opening. */
+    /** Puts the opening in the box. */
+    fill() {
+      sending.current = "";
+      setDraft(free ? prefix : null);
+    },
+    /** Empties the box, starting letters included. */
+    clear() {
+      sending.current = "";
+      setDraft("");
+    },
+    /** Back to an untouched box. */
     reset() {
       sending.current = "";
       setDraft(null);

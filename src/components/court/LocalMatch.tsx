@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Crown,
-  RefreshCw,
-  MessageCircle,
-  Send,
-  ChevronDown,
-  BookOpen,
-  RotateCcw,
-} from "lucide-react";
+import { Crown, RefreshCw, MessageCircle, Send, ChevronDown, BookOpen } from "lucide-react";
 import entries from "an-array-of-english-words/index.json";
 import { players, type Player } from "@/lib/court/sample";
 import { adapt } from "@/lib/court/adaptive";
@@ -53,6 +45,7 @@ import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { SolvedBanner } from "./SolvedBanner";
 import { useReactions } from "./useReactions";
+import { GuessTools } from "./GuessTools";
 import { useGuessBox } from "./useGuessBox";
 import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
@@ -375,12 +368,12 @@ function Board({
   const input = useRef<HTMLInputElement>(null);
   const free = helps(round.assists, "anyWord");
   const opening = free ? "" : board.prefix;
-  const box = useGuessBox(opening);
+  const box = useGuessBox(board.prefix, free);
   const notes = letterNotes(round, 0);
   const category = openingCategory(round);
   const evidence = useRef({ text: "", time: 0 });
-  function resetDraft() {
-    box.reset();
+  function resetDraft(how: "fill" | "clear" | "reset" = "reset") {
+    box[how]();
     setFeedback("");
     evidence.current = { text: "", time: 0 };
     input.current?.focus();
@@ -706,17 +699,17 @@ function Board({
                 <MessageCircle />
               </button>
               <div className="composer-input">
-                {!chatting && box.outdated ? (
-                  <button
-                    type="button"
-                    className="reset-draft"
-                    onPointerDown={(event) => event.preventDefault()}
-                    onClick={resetDraft}
-                  >
-                    <RotateCcw size={12} /> Use {board.prefix}
-                  </button>
+                {chatting ? (
+                  <label htmlFor="local-entry">CHAT</label>
                 ) : (
-                  <label htmlFor="local-entry">{chatting ? "CHAT" : "YOUR GUESS"}</label>
+                  <GuessTools
+                    box={box}
+                    prefix={board.prefix}
+                    fill={() => resetDraft("fill")}
+                    clear={() => resetDraft("clear")}
+                  >
+                    <label htmlFor="local-entry">YOUR GUESS</label>
+                  </GuessTools>
                 )}
                 <input
                   ref={input}

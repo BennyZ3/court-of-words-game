@@ -2,6 +2,12 @@
 
 What changed for players, newest first. Links lead to the code behind each update.
 
+## 27 December 2026
+
+- With **Guess any word** on, the button that adds the starting letters is back. The box still starts
+  empty.
+- A **Clear** button empties the guess box in one tap, starting letters included.
+
 ## 26 December 2026
 
 ### A guess box that waits for you

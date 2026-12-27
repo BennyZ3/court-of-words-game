@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Crown, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react";
+import { Crown, MessageCircle, RefreshCw, Send } from "lucide-react";
 import type { RoomView } from "@/lib/court/rooms.server";
 import { decrees, total } from "@/lib/court/engine";
 import { rememberWord } from "@/lib/court/seen";
@@ -17,6 +17,7 @@ import { HowToPlay } from "./HowToPlay";
 import { Lexicon } from "./Lexicon";
 import { SolvedBanner } from "./SolvedBanner";
 import { useReactions } from "./useReactions";
+import { GuessTools } from "./GuessTools";
 import { useGuessBox } from "./useGuessBox";
 import { useNewest } from "./useNewest";
 import { WordClues } from "./WordClues";
@@ -324,7 +325,7 @@ function Play({
   const chatting = writing || chatOnly;
   // Keep exactly what was typed: changing the case mid-word upsets some phone keyboards.
   const opening = game.anyWord ? "" : game.prefix;
-  const box = useGuessBox(opening);
+  const box = useGuessBox(game.prefix, game.anyWord);
   const text = box.draft ?? "";
   const teams = game.rivalLetters !== null;
   const house = view.members.find((member) => member.id === view.me)?.house ?? 0;
@@ -568,20 +569,23 @@ function Play({
                 <MessageCircle />
               </button>
               <div className="composer-input">
-                {!chatting && box.outdated ? (
-                  <button
-                    type="button"
-                    className="reset-draft"
-                    onPointerDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      box.reset();
+                {chatting ? (
+                  <label htmlFor="shared-entry">{label}</label>
+                ) : (
+                  <GuessTools
+                    box={box}
+                    prefix={game.prefix}
+                    fill={() => {
+                      box.fill();
+                      document.getElementById("shared-entry")?.focus();
+                    }}
+                    clear={() => {
+                      box.clear();
                       document.getElementById("shared-entry")?.focus();
                     }}
                   >
-                    <RotateCcw size={12} /> Use {game.prefix}
-                  </button>
-                ) : (
-                  <label htmlFor="shared-entry">{label}</label>
+                    <label htmlFor="shared-entry">{label}</label>
+                  </GuessTools>
                 )}
                 <input
                   id="shared-entry"
