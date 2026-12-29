@@ -795,10 +795,10 @@ describe("Adaptive difficulty", () => {
     expect(finish().shift).toContain("Staying on Curious: solved, but only just");
     expect(next()).toBe(1);
   });
-  it("steps down when little was found, and stops at the easiest level", () => {
+  it("steps down when nobody solves it, and stops at the easiest level", () => {
     const { wait, finish, next } = begin();
     wait(121);
-    expect(finish().shift).toBe("Stepping down to Familiar: too few letters found.");
+    expect(finish().shift).toBe("Stepping down to Familiar: nobody solved it.");
     expect(next()).toBe(0);
     wait(121);
     expect(finish().shift).toContain("Staying on Familiar");
@@ -812,16 +812,22 @@ describe("Adaptive difficulty", () => {
       tick(round, 121);
       return adapt(1, round, () => false).level;
     };
-    expect(play("CANDY")).toBe(1);
+    expect(play("CANDLY")).toBe(1);
+    expect(play("CANDY")).toBe(0);
     expect(play("CAT")).toBe(0);
     expect(play("CAT", { rescue: true })).toBe(0);
   });
-  it("does not step up for a bot", () => {
-    const roster = players.slice(0, 2).map((player) => ({ ...player, points: 0 }));
-    const round = createRound("CANDLE", "", roster);
-    guess(round, roster[1]!.id, "CANDLE", () => true);
-    tick(round, 121);
-    expect(adapt(1, round, (id) => id === roster[1]!.id).level).toBe(1);
+  it("never steps up for a bot, and steps down if people had long enough", () => {
+    const after = (seconds: number) => {
+      const roster = players.slice(0, 2).map((player) => ({ ...player, points: 0 }));
+      const round = createRound("CANDLE", "", roster);
+      tick(round, seconds);
+      expect(guess(round, roster[1]!.id, "CANDLE", () => true)).toBe("");
+      tick(round, 121);
+      return adapt(1, round, (id) => id === roster[1]!.id).level;
+    };
+    expect(after(20)).toBe(1);
+    expect(after(95)).toBe(0);
   });
   it("leaves the level alone when off, or when players choose the words", () => {
     const { solve, wait, finish, next } = begin({ adaptive: false });

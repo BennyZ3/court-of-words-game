@@ -18,7 +18,7 @@ export const modeHelp: Record<(typeof modes)[number], string> = {
 };
 export const difficultyHelp =
   "Familiar means everyday words. Each step up is rarer, all the way to Expert.";
-export const adaptiveHelp = `Starts at the level above. Solve a word with ${comfort} seconds to spare and the next one steps up. A close call stays put, and a word left mostly hidden steps down.`;
+export const adaptiveHelp = `Starts at the level above. Solve a word with ${comfort} seconds to spare and the next one steps up. If nobody solves it, the next one steps down. A last-minute solve, or missing by one letter, stays put.`;
 export const bonusHelp = `Letters and solves earn ${levelBonus}% more for each level above Familiar.`;
 export const suggestionHelp =
   "Sets how rare the suggested words are. Whoever wears the crown can still type their own.";

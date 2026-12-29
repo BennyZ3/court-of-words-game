@@ -2,6 +2,12 @@
 
 What changed for players, newest first. Links lead to the code behind each update.
 
+## 29 December 2026
+
+- **Adaptive difficulty** now comes down as easily as it goes up. If nobody solves the word, the next
+  one is easier. It only stays put after a last-minute solve, a miss by one letter, or a quick solve
+  by a bot.
+
 ## 27 December 2026
 
 - With **Guess any word** on, the button that adds the starting letters is back. The box still starts

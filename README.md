@@ -105,7 +105,7 @@ All four work with bots and with 2-10 people: Seize the Crown, Royal Rotation, T
 Rival Houses. The host can add bots to a shared court, in the lobby or mid-match. A house scores the sum of its players' points, whatever its size.
 
 The Royal Oracle and Rival Houses can use adaptive difficulty: a comfortable solve steps the next word
-up a level, a close call stays put and a word left mostly hidden steps down (`src/lib/court/adaptive.ts`).
+up a level and an unsolved one steps it down. Only close calls stay put (`src/lib/court/adaptive.ts`).
 Those two modes also pay 10% more points for each level above Familiar.
 Suggested words are in `src/lib/court/word-list.ts`. A court never repeats one, and words a player's
 device has seen revealed lately come up about a tenth as often.
